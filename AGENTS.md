@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project Architecture Rules
+
+- **Frontend-first local prototype:** Keep all N3:5 flows backed by local demo state (`src/state/wellbeing-store.tsx`, hydrated client-side in `useEffect`) with no auth, database, or live AI API calls until the visual system and screens are approved.
+- **B2C-first extensibility:** Keep personal wellbeing routes and state strictly private and B2C-scoped so any future B2B organisation offering lives as a separate module with zero access to private conversations.
+- **Semantic provenance tokens:** Use `src/styles.css` OKLCH tokens and badge variants (`confirmed` vs. `hypothesis` vs. `demo`) to visually separate confirmed user statements, AI hypotheses, and prototype-only demo content.
