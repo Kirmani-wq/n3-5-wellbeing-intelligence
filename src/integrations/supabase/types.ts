@@ -144,7 +144,10 @@ export type Database = {
           granted: boolean
           granted_at: string
           id: string
+          reason: string | null
           revoked_at: string | null
+          seq: number
+          source: string
           user_id: string
           version: string
         }
@@ -153,7 +156,10 @@ export type Database = {
           granted: boolean
           granted_at?: string
           id?: string
+          reason?: string | null
           revoked_at?: string | null
+          seq?: never
+          source?: string
           user_id: string
           version?: string
         }
@@ -162,7 +168,10 @@ export type Database = {
           granted?: boolean
           granted_at?: string
           id?: string
+          reason?: string | null
           revoked_at?: string | null
+          seq?: never
+          source?: string
           user_id?: string
           version?: string
         }
@@ -722,6 +731,7 @@ export type Database = {
           default_pace: Database["public"]["Enums"]["energy_pace"]
           pause_learning: boolean
           remember_reflections: boolean
+          safety_region: string | null
           sensitive_topic_guard: boolean
           updated_at: string
           user_id: string
@@ -734,6 +744,7 @@ export type Database = {
           default_pace?: Database["public"]["Enums"]["energy_pace"]
           pause_learning?: boolean
           remember_reflections?: boolean
+          safety_region?: string | null
           sensitive_topic_guard?: boolean
           updated_at?: string
           user_id: string
@@ -746,6 +757,7 @@ export type Database = {
           default_pace?: Database["public"]["Enums"]["energy_pace"]
           pause_learning?: boolean
           remember_reflections?: boolean
+          safety_region?: string | null
           sensitive_topic_guard?: boolean
           updated_at?: string
           user_id?: string
@@ -857,7 +869,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_valid_iana_timezone: { Args: { tz: string }; Returns: boolean }
     }
     Enums: {
       companion_role: "user" | "assistant" | "system_safety"

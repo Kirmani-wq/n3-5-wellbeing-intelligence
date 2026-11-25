@@ -15,6 +15,13 @@
       "when": 1795634360964,
       "tag": "0001_n35_security_and_index_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795639252541,
+      "tag": "0002_n35_p0_p1_consent_timezone_isolation_hardening",
+      "breakpoints": true
     }
   ]
 }
