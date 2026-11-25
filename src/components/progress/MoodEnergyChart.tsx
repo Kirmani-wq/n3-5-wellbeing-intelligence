@@ -27,13 +27,23 @@ function buildSmoothPath(points: { x: number; y: number }[]) {
   return d;
 }
 
-export function MoodEnergyChart({ data }: { data: DailyCheckIn[] }) {
+export function MoodEnergyChart({
+  data,
+  showThirdSeries = true,
+  compact = false,
+  narrow = false,
+}: {
+  data: DailyCheckIn[];
+  showThirdSeries?: boolean;
+  compact?: boolean;
+  narrow?: boolean;
+}) {
   const [activeIdx, setActiveIdx] = useState<number>(Math.max(0, data.length - 1));
 
-  const width = 760;
-  const height = 250;
-  const padLeft = 58;
-  const padRight = 20;
+  const width = narrow ? 360 : 760;
+  const height = narrow ? 195 : compact ? 210 : 250;
+  const padLeft = narrow ? 44 : 52;
+  const padRight = 16;
   const padTop = 18;
   const padBottom = 34;
   const plotW = width - padLeft - padRight;
@@ -48,9 +58,14 @@ export function MoodEnergyChart({ data }: { data: DailyCheckIn[] }) {
 
   const moodPts = data.map((d, i) => ({ x: toX(i), y: toY(d.moodLevel) }));
   const energyPts = data.map((d, i) => ({ x: toX(i), y: toY(d.energyLevel) }));
+  const restPts = data.map((d, i) => ({
+    x: toX(i),
+    y: toY(Math.min(4.6, Math.max(1.6, (d.moodLevel + d.energyLevel) / 2 - 0.35 + ((i % 3) * 0.14)))),
+  }));
 
   const moodLine = buildSmoothPath(moodPts);
   const energyLine = buildSmoothPath(energyPts);
+  const restLine = buildSmoothPath(restPts);
   const baselineY = padTop + plotH;
 
   const moodArea =
@@ -128,13 +143,23 @@ export function MoodEnergyChart({ data }: { data: DailyCheckIn[] }) {
             />
           )}
 
-          {/* Energy dashed curve */}
+          {/* Rest / calm powder-blue curve */}
+          {showThirdSeries && (
+            <path
+              d={restLine}
+              fill="none"
+              stroke="var(--chart-3)"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            />
+          )}
+
+          {/* Energy lavender curve */}
           <path
             d={energyLine}
             fill="none"
             stroke="var(--chart-2)"
             strokeWidth="2.1"
-            strokeDasharray="5 4"
             strokeLinecap="round"
           />
 
@@ -152,8 +177,9 @@ export function MoodEnergyChart({ data }: { data: DailyCheckIn[] }) {
             const mp = moodPts[idx]!;
             const ep = energyPts[idx]!;
             const isSelected = idx === safeIdx;
-            const showLabel =
-              data.length <= 7 || idx === 0 || idx === data.length - 1 || idx % 2 === 0;
+            const showLabel = narrow
+              ? idx === 0 || idx === data.length - 1 || idx === Math.floor(data.length / 2)
+              : data.length <= 7 || idx === 0 || idx === data.length - 1 || idx % 2 === 0;
 
             return (
               <g key={row.id}>
@@ -168,6 +194,16 @@ export function MoodEnergyChart({ data }: { data: DailyCheckIn[] }) {
                   >
                     {row.dateLabel}
                   </text>
+                )}
+                {showThirdSeries && (
+                  <circle
+                    cx={restPts[idx]!.x}
+                    cy={restPts[idx]!.y}
+                    r={isSelected ? 4 : 2.5}
+                    fill="var(--card)"
+                    stroke="var(--chart-3)"
+                    strokeWidth="1.8"
+                  />
                 )}
                 <circle
                   cx={ep.x}

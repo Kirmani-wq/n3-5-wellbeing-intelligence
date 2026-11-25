@@ -1,11 +1,30 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { Check, CheckCircle2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  Brain,
+  Check,
+  CheckCircle2,
+  Compass,
+  Heart,
+  Lightbulb,
+  Pencil,
+  Plus,
+  Shield,
+  Sparkles,
+  Star,
+  Target,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 import { WELLBEING_DIMENSIONS } from "@/data/demo-data";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageBanner } from "@/components/layout/PageBanner";
+import { LotusOrb } from "@/components/layout/N35Mark";
+import { MoodEnergyChart } from "@/components/progress/MoodEnergyChart";
 import type { DimensionId } from "@/types/wellbeing";
 
 export const Route = createFileRoute("/wellbeing")({
@@ -36,10 +55,41 @@ function coverageLabel(count: number) {
   return { label: "Early notes", variant: "demo" as const };
 }
 
-function MyWellbeingPage() {
-  const { statements, addStatement, updateStatement, confirmHypothesis, dismissStatement } =
-    useWellbeing();
+const DIMENSION_ICONS: Record<DimensionId, { icon: typeof Heart; tint: string }> = {
+  experiences: { icon: Heart, tint: "bg-sky-soft text-sky-foreground" },
+  "functional-impact": { icon: Zap, tint: "bg-sunrise-soft text-sunrise-foreground" },
+  "context-triggers": { icon: Compass, tint: "bg-primary-soft text-primary-soft-foreground" },
+  "behavioural-patterns": { icon: Brain, tint: "bg-lavender-soft text-lavender-foreground" },
+  "emotional-patterns": { icon: Heart, tint: "bg-lavender-soft text-lavender-foreground" },
+  "personal-strengths": { icon: Star, tint: "bg-lavender-soft text-lavender-foreground" },
+  "intervention-response": { icon: Shield, tint: "bg-primary-soft text-primary-soft-foreground" },
+  "goals-preferences": { icon: Target, tint: "bg-primary-soft text-primary-soft-foreground" },
+};
 
+const DIMENSION_SNIPPETS: Record<DimensionId, string> = {
+  experiences: "Leadership season, quiet mornings",
+  "functional-impact": "Task initiation under heavy load",
+  "context-triggers": "Back-to-back calls, unclear tasks",
+  "behavioural-patterns": "Tidying buffer, Tuesday over-commit",
+  "emotional-patterns": "Late-day sensory fatigue cues",
+  "personal-strengths": "Curiosity, empathy, creative clarity",
+  "intervention-response": "Unplugged walks, 3-min starts",
+  "goals-preferences": "3 p.m. buffer, candid reflection",
+};
+
+function MyWellbeingPage() {
+  const {
+    preferences,
+    statements,
+    checkIns,
+    insights,
+    addStatement,
+    updateStatement,
+    confirmHypothesis,
+    dismissStatement,
+  } = useWellbeing();
+
+  const [activeTab, setActiveTab] = useState<string>("overview");
   const [selectedDim, setSelectedDim] = useState<DimensionId>("experiences");
   const [sourceFilter, setSourceFilter] = useState<"all" | "confirmed" | "hypothesis">("all");
   const [newText, setNewText] = useState("");
@@ -67,51 +117,182 @@ function MyWellbeingPage() {
   };
 
   return (
-    <div className="space-y-7">
-      {/* Header & Provenance Legend */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 md:flex-row md:items-end">
-        <div className="max-w-2xl space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="demo">Demo profile · Editable locally</Badge>
-            <Badge variant="confirmed">{confirmedTotal} confirmed by you</Badge>
-            <Badge variant="hypothesis">{hypothesisTotal} AI hypotheses</Badge>
+    <div>
+      <PageBanner
+        title="My Wellbeing"
+        subtitle="A deeper look at you"
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "dimensions", label: "All Dimensions" },
+          { id: "patterns", label: "Patterns" },
+          { id: "preferences", label: "Preferences" },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
+
+      {/* OVERVIEW TAB — matches 02_my_wellbeing_reference.png */}
+      {activeTab === "overview" && (
+        <div className="space-y-6">
+          {/* Unified Profile Halo + 8-Dimension 4x2 Grid */}
+          <section className="surface-card p-6 sm:p-7">
+            <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
+              {/* Profile Medallion */}
+              <div className="flex flex-col items-center text-center lg:col-span-3">
+                <LotusOrb size="lg" />
+                <h2 className="mt-4 font-editorial text-xl font-medium text-foreground">
+                  {preferences.displayName}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Local Demo Profile · {confirmedTotal} confirmed
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 rounded-full"
+                  onClick={() => setActiveTab("dimensions")}
+                >
+                  Edit Profile
+                </Button>
+              </div>
+
+              {/* Your Eight Dimensions 4x2 Grid */}
+              <div className="lg:col-span-9">
+                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-editorial text-lg font-medium text-foreground">
+                    Your Eight Dimensions
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="confirmed">{confirmedTotal} confirmed</Badge>
+                    <Badge variant="hypothesis">{hypothesisTotal} AI hypotheses</Badge>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {WELLBEING_DIMENSIONS.map((dim) => {
+                    const meta = DIMENSION_ICONS[dim.id];
+                    const Icon = meta.icon;
+                    const hypoCount = statements.filter(
+                      (s) => s.dimensionId === dim.id && s.source === "hypothesis",
+                    ).length;
+
+                    return (
+                      <button
+                        key={dim.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDim(dim.id);
+                          setActiveTab("dimensions");
+                        }}
+                        className="group cursor-pointer rounded-2xl border border-border bg-background/55 p-3.5 text-left transition-all hover:border-primary/35 hover:bg-card hover:shadow-2xs"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${meta.tint}`}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground">{dim.title}</p>
+                            <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                              {DIMENSION_SNIPPETS[dim.id]}
+                            </p>
+                            {hypoCount > 0 && (
+                              <span className="mt-1.5 inline-block rounded-full bg-lavender-soft px-2 py-0.5 text-[10px] font-medium text-lavender-foreground">
+                                {hypoCount} to review
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Bottom Row: Wellbeing Graph + Lavender Quick Insights */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="surface-card p-6 lg:col-span-8">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-editorial text-lg font-medium text-foreground">
+                    Your Wellbeing Graph
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Mood, energy &amp; calm rhythm (demo history)
+                  </p>
+                </div>
+                <Badge variant="demo">Past 14 days</Badge>
+              </div>
+              <MoodEnergyChart data={checkIns} compact />
+            </section>
+
+            <section className="surface-lavender-aura flex flex-col justify-between p-6 lg:col-span-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sunrise-soft text-sunrise-foreground">
+                    <Lightbulb className="h-4 w-4" />
+                  </span>
+                  <h2 className="font-editorial text-lg font-medium text-foreground">
+                    Quick Insights
+                  </h2>
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-foreground/90">
+                  {insights[0]?.title}.
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {insights[0]?.nonCausalNote}
+                </p>
+              </div>
+              <div className="mt-5">
+                <Link
+                  to="/insights"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-primary-soft/60"
+                >
+                  View Details
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </section>
           </div>
-          <h1 className="font-editorial text-3xl font-normal text-foreground sm:text-4xl">
-            My Wellbeing
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            A living, user-owned portrait across eight personal dimensions — never a clinical chart
-            or diagnostic score. Confirm, rewrite, or remove anything at any time.
-          </p>
         </div>
+      )}
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-card p-1">
-          {(
-            [
-              { id: "all", label: "All notes" },
-              { id: "confirmed", label: "Confirmed" },
-              { id: "hypothesis", label: "AI Hypotheses" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSourceFilter(tab.id)}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                sourceFilter === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </header>
+      {/* ALL DIMENSIONS TAB — Full Interactive 8-Dimension Editable Dossier */}
+      {activeTab === "dimensions" && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="confirmed">{confirmedTotal} confirmed by you</Badge>
+              <Badge variant="hypothesis">{hypothesisTotal} AI hypotheses</Badge>
+            </div>
+            <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
+              {(
+                [
+                  { id: "all", label: "All notes" },
+                  { id: "confirmed", label: "Confirmed" },
+                  { id: "hypothesis", label: "AI Hypotheses" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSourceFilter(tab.id)}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    sourceFilter === tab.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      {/* Eight-Dimension Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Dimension Rail */}
         <aside className="lg:col-span-4">
           <div className="surface-card p-3 sm:p-4">
@@ -322,6 +503,80 @@ function MyWellbeingPage() {
           </div>
         </section>
       </div>
+        </div>
+      )}
+
+      {/* PATTERNS TAB */}
+      {activeTab === "patterns" && (
+        <div className="surface-card p-6 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-editorial text-xl font-medium text-foreground">
+                Confirmed &amp; emerging patterns in your profile
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Observations drawn from your Behavioural, Emotional, and Context dimensions (demo)
+              </p>
+            </div>
+            <Link to="/insights">
+              <Button size="sm" variant="soft" className="rounded-full">
+                Open full Insights workspace
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            {statements
+              .filter((s) =>
+                ["context-triggers", "behavioural-patterns", "emotional-patterns"].includes(
+                  s.dimensionId,
+                ),
+              )
+              .map((st) => (
+                <div key={st.id} className="rounded-2xl border border-border bg-background/55 p-4">
+                  <Badge variant={st.source === "confirmed" ? "confirmed" : "hypothesis"}>
+                    {st.source === "confirmed" ? "Confirmed" : "AI Hypothesis"}
+                  </Badge>
+                  <p className="mt-2.5 text-sm leading-relaxed text-foreground">{st.text}</p>
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">{st.provenance}</p>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* PREFERENCES TAB */}
+      {activeTab === "preferences" && (
+        <div className="surface-card p-6 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-editorial text-xl font-medium text-foreground">
+                Your Goals &amp; Companion Preferences
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Current tone: <span className="font-medium text-foreground">{preferences.companionStyle}</span>{" "}
+                · Cadence: <span className="font-medium text-foreground">{preferences.checkInCadence}</span>
+              </p>
+            </div>
+            <Link to="/settings">
+              <Button size="sm" variant="outline" className="rounded-full">
+                Adjust in Settings
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+          <div className="mt-5 space-y-3">
+            {statements
+              .filter((s) => s.dimensionId === "goals-preferences")
+              .map((st) => (
+                <div key={st.id} className="rounded-2xl border border-border bg-background/55 p-4">
+                  <Badge variant="confirmed">Confirmed by you</Badge>
+                  <p className="mt-2 text-sm text-foreground">{st.text}</p>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

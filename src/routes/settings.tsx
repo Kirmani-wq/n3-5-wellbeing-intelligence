@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageBanner } from "@/components/layout/PageBanner";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -74,22 +75,12 @@ function SettingsPage() {
   );
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <header className="space-y-2 border-b border-border/80 pb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="demo">Frontend prototype · Local controls only</Badge>
-          <Badge variant="confirmed">No backend or account connected</Badge>
-        </div>
-        <h1 className="font-editorial text-3xl font-normal text-foreground sm:text-4xl">
-          Settings & Privacy
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Clear consent, transparent memory controls, and strict personal boundaries. Controls
-          marked <span className="font-medium text-foreground">Prototype</span> demonstrate the
-          intended experience locally before backend services are connected.
-        </p>
-      </header>
+    <div>
+      <PageBanner
+        title="Settings & Privacy"
+        subtitle="Consent, memory controls, and clear boundaries"
+        showHeart={false}
+      />
 
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
         {/* Left 7 cols */}
@@ -364,7 +355,7 @@ function SettingsPage() {
                 className="w-full justify-start"
                 onClick={() => {
                   resetDemoState();
-                  setNameInput("Elena");
+                  setNameInput("Alex");
                   toast.success("Restored original N3:5 demo dataset");
                 }}
               >
@@ -438,7 +429,7 @@ function SettingsPage() {
               size="sm"
               onClick={() => {
                 resetDemoState();
-                setNameInput("Elena");
+                setNameInput("Alex");
                 setDeleteOpen(false);
                 toast("Local edits cleared and demo prototype reset");
               }}

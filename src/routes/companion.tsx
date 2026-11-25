@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   BookmarkCheck,
   BookmarkPlus,
   HeartHandshake,
+  MessageSquare,
   Mic,
   Plus,
   Send,
-  Sparkles,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import companionHorizon from "@/assets/companion-horizon.png";
-import { REFLECTION_PROMPT_CHIPS } from "@/data/demo-data";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageBanner } from "@/components/layout/PageBanner";
+import { LotusOrb } from "@/components/layout/N35Mark";
 import { VoicePreviewDialog } from "@/components/companion/VoicePreviewDialog";
 
 export const Route = createFileRoute("/companion")({
@@ -39,16 +40,23 @@ export const Route = createFileRoute("/companion")({
   component: CompanionPage,
 });
 
+const COMPANION_QUICK_CHIPS = [
+  "Explore patterns",
+  "Try a breathing exercise",
+  "Talk about this more",
+];
+
 function CompanionPage() {
+  const navigate = useNavigate();
   const {
     threads,
     activeThreadId,
     setActiveThreadId,
     sendCompanionMessage,
     createCompanionThread,
+    clearCompanionHistory,
     saveMessageToWellbeing,
     preferences,
-    statements,
     setSafetyOpen,
   } = useWellbeing();
 
@@ -57,7 +65,7 @@ function CompanionPage() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? threads[0];
-  const confirmedContext = statements.filter((s) => s.source === "confirmed").slice(0, 3);
+  const userInitial = (preferences.displayName.trim()[0] ?? "A").toUpperCase();
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -73,281 +81,229 @@ function CompanionPage() {
     setInput("");
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Serene Atmospheric Header */}
-      <header className="relative overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-(--shadow-card)">
-        <img
-          src={companionHorizon}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-        />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-7">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-editorial text-2xl font-medium text-foreground sm:text-3xl">
-                AI Companion
-              </h1>
-              <Badge variant="demo">Local prototype · No live AI API</Badge>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Style: <span className="font-medium text-foreground">{preferences.companionStyle}</span>{" "}
-              · Grounded reflection without blind agreement or diagnosis
-            </p>
-          </div>
+  const handleChip = (chip: string) => {
+    if (chip === "Explore patterns") {
+      navigate({ to: "/insights" });
+      return;
+    }
+    if (chip === "Try a breathing exercise") {
+      navigate({ to: "/habits" });
+      return;
+    }
+    if (!activeThread) return;
+    sendCompanionMessage("I'd like to unpack what's behind this hesitation.", activeThread.id);
+  };
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => createCompanionThread()}>
-              <Plus className="h-3.5 w-3.5" />
-              New reflection
-            </Button>
-            <Button variant="lavender" size="sm" onClick={() => setVoiceOpen(true)}>
-              <Mic className="h-3.5 w-3.5" />
-              Voice preview
-            </Button>
-          </div>
-        </div>
-      </header>
+  return (
+    <div>
+      <PageBanner
+        title="AI Companion"
+        subtitle="I'm here for you — always."
+        rightAction={
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full bg-card/90"
+            onClick={() => createCompanionThread()}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New chat
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Main Reflective Conversation Canvas */}
-        <section className="surface-card flex h-[640px] flex-col overflow-hidden lg:col-span-8">
-          {/* Thread header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-6 py-4">
-            <div>
-              <h2 className="font-editorial text-lg font-medium text-foreground">
-                {activeThread?.title ?? "Quiet reflection"}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {activeThread?.dateLabel} · {activeThread?.topicTag}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSafetyOpen(true)}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              <HeartHandshake className="h-3.5 w-3.5 text-primary" />
-              Need human support?
-            </Button>
-          </div>
-
-          {/* Spacious editorial messages */}
-          <div ref={scrollContainerRef} className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
-            {activeThread?.messages.map((msg) => {
-              const isCompanion = msg.role === "companion";
-              return (
-                <article
-                  key={msg.id}
-                  className={`flex flex-col ${isCompanion ? "items-start" : "items-end"}`}
-                >
-                  <div
-                    className={`max-w-[92%] rounded-2xl px-5 py-4 sm:max-w-[84%] ${
-                      isCompanion
-                        ? "border border-border/80 bg-surface-tinted/80 text-foreground"
-                        : "bg-primary text-primary-foreground"
-                    }`}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-4 text-[11px]">
-                      <span
-                        className={
-                          isCompanion
-                            ? "font-medium tracking-wide text-primary uppercase"
-                            : "font-medium text-primary-foreground/80"
-                        }
-                      >
-                        {isCompanion ? "N3:5 Companion" : preferences.displayName}
-                      </span>
-                      <span
-                        className={
-                          isCompanion ? "text-muted-foreground" : "text-primary-foreground/75"
-                        }
-                      >
-                        {msg.timestamp}
-                      </span>
-                    </div>
-                    <p
-                      className={`text-sm leading-[1.68] ${
-                        isCompanion ? "text-foreground/95" : "text-primary-foreground"
-                      }`}
-                    >
-                      {msg.content}
-                    </p>
-
-                    {isCompanion && (msg.observationTag || !msg.savedToWellbeing) && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-                        {msg.observationTag ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-lavender-foreground">
-                            <Sparkles className="h-3 w-3 text-lavender" />
-                            {msg.observationTag}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-                        <button
-                          type="button"
-                          disabled={Boolean(msg.savedToWellbeing)}
-                          onClick={() => {
-                            if (!activeThread) return;
-                            saveMessageToWellbeing(activeThread.id, msg.id, "experiences");
-                            toast.success("Saved to My Wellbeing · Experiences");
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary-soft/60 disabled:cursor-default disabled:opacity-65"
-                        >
-                          {msg.savedToWellbeing ? (
-                            <>
-                              <BookmarkCheck className="h-3.5 w-3.5" />
-                              Saved to profile
-                            </>
-                          ) : (
-                            <>
-                              <BookmarkPlus className="h-3.5 w-3.5" />
-                              Save to My Wellbeing
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Prompt suggestions + Composer */}
-          <div className="border-t border-border/70 bg-background/60 p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {REFLECTION_PROMPT_CHIPS.slice(0, 3).map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => {
-                    if (!activeThread) return;
-                    sendCompanionMessage(chip, activeThread.id);
-                  }}
-                  className="cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-[11px] text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary-soft/50"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleSubmit} className="flex items-end gap-2.5">
-              <textarea
-                rows={2}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSubmit(e);
-                  }
-                }}
-                placeholder="Write at your own pace… (Enter to send, Shift+Enter for new line)"
-                className="flex-1 resize-none rounded-2xl border border-input bg-card px-4 py-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Open voice preview"
-                onClick={() => setVoiceOpen(true)}
-                className="h-11 w-11 shrink-0 rounded-2xl"
-              >
-                <Mic className="h-4 w-4 text-lavender" />
-              </Button>
-              <Button type="submit" size="lg" className="h-11 shrink-0 rounded-2xl px-5">
-                <Send className="h-4 w-4" />
-                <span className="hidden sm:inline">Send</span>
-              </Button>
-            </form>
-          </div>
-        </section>
-
-        {/* Quiet Right Context Rail */}
+        {/* Left Conversation History Rail (matches 06_ai_companion_reference.png) */}
         <aside className="space-y-5 lg:col-span-4">
-          {/* Conversation History */}
-          <section className="surface-card p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-editorial text-lg font-medium text-foreground">
-                Recent reflections
-              </h2>
-              <span className="text-xs text-muted-foreground">{threads.length} threads</span>
+          <section className="surface-card flex flex-col justify-between p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-base font-semibold text-foreground">
+                  Conversation History
+                </h2>
+                <Badge variant="demo">Local</Badge>
+              </div>
+
+              <ul className="mt-4 space-y-2">
+                {threads.map((thread) => {
+                  const selected = thread.id === activeThread?.id;
+                  return (
+                    <li key={thread.id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveThreadId(thread.id)}
+                        className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                          selected
+                            ? "border-primary/25 bg-primary-soft/65 text-foreground"
+                            : "border-transparent bg-transparent text-foreground/85 hover:bg-surface-tinted"
+                        }`}
+                      >
+                        <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[11px] text-muted-foreground">
+                            {thread.dateLabel}
+                          </span>
+                          <span className="mt-0.5 block truncate text-sm font-medium">
+                            {thread.title}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            <ul className="mt-3.5 space-y-2">
-              {threads.map((thread) => {
-                const selected = thread.id === activeThread?.id;
-                return (
-                  <li key={thread.id}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveThreadId(thread.id)}
-                      className={`w-full cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                        selected
-                          ? "border-primary/30 bg-primary-soft/60 text-foreground"
-                          : "border-border/80 bg-background/50 text-foreground/85 hover:bg-surface-tinted"
-                      }`}
-                    >
-                      <p className="truncate text-sm font-medium">{thread.title}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {thread.dateLabel} · {thread.messages.length} entries
-                      </p>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+
+            <div className="mt-5 border-t border-border/70 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  clearCompanionHistory();
+                  toast("Conversation history cleared locally");
+                }}
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-destructive/8 hover:text-destructive"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear History
+              </button>
+            </div>
           </section>
 
-          {/* Active Context Held */}
-          <section className="surface-card p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-editorial text-lg font-medium text-foreground">
-                Context N3:5 holds
-              </h2>
-              <Badge variant="confirmed">Confirmed</Badge>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Only facts you've confirmed guide tone and questions.
-            </p>
-            <ul className="mt-3.5 space-y-2.5">
-              {confirmedContext.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-xl border border-border/70 bg-surface-tinted/70 p-3 text-xs leading-relaxed text-foreground/85"
-                >
-                  {item.text}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Visible Safety & Support Card */}
-          <section className="rounded-2xl border border-primary/20 bg-primary-soft/45 p-5">
+          {/* Visible Safety & Support Entry */}
+          <section className="surface-sage-tint p-5">
             <div className="flex items-start gap-3">
               <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               <div className="space-y-1.5">
-                <h3 className="font-editorial text-base font-medium text-foreground">
-                  Safety & real-world care
+                <h3 className="font-editorial text-sm font-semibold text-foreground">
+                  Boundaries &amp; human support
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  N3:5 supports self-reflection and daily habits, not therapy or emergency care. If
-                  today feels acutely unsafe, human help is always available.
+                  N3:5 offers reflective questions, not clinical diagnosis or emergency care.
+                  Local demo replies only — no AI API connected.
                 </p>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setSafetyOpen(true)}
-                  className="mt-2"
+                  className="mt-1.5 rounded-full bg-card"
                 >
-                  View crisis & support options
+                  Crisis &amp; support options
                 </Button>
               </div>
             </div>
           </section>
         </aside>
+
+        {/* Main Reflective Conversation Canvas */}
+        <section className="surface-card flex h-[620px] flex-col overflow-hidden lg:col-span-8">
+          {/* Spacious editorial messages */}
+          <div ref={scrollContainerRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
+            {activeThread?.messages.map((msg, idx) => {
+              const isCompanion = msg.role === "companion";
+              const isLast = idx === (activeThread.messages.length ?? 0) - 1;
+
+              return (
+                <div key={msg.id} className="space-y-3">
+                  <article className={`flex items-start gap-3 ${isCompanion ? "justify-start" : "justify-end"}`}>
+                    {isCompanion && <LotusOrb size="sm" className="mt-0.5" />}
+
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-3.5 sm:max-w-[78%] ${
+                        isCompanion
+                          ? "border border-lavender/15 bg-lavender-soft/60 text-foreground"
+                          : "border border-primary/15 bg-primary-soft/75 text-foreground"
+                      }`}
+                    >
+                      <p className="text-sm leading-[1.65] text-foreground">{msg.content}</p>
+
+                      {isCompanion && (
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-lavender/15 pt-2 text-[11px]">
+                          <span className="text-muted-foreground">
+                            {msg.observationTag ?? `Tone: ${preferences.companionStyle}`}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={Boolean(msg.savedToWellbeing)}
+                            onClick={() => {
+                              if (!activeThread) return;
+                              saveMessageToWellbeing(activeThread.id, msg.id, "experiences");
+                              toast.success("Saved to My Wellbeing · Experiences");
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 font-medium text-primary hover:underline disabled:cursor-default disabled:opacity-60"
+                          >
+                            {msg.savedToWellbeing ? (
+                              <>
+                                <BookmarkCheck className="h-3.5 w-3.5" />
+                                Saved
+                              </>
+                            ) : (
+                              <>
+                                <BookmarkPlus className="h-3.5 w-3.5" />
+                                Save to My Wellbeing
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {!isCompanion && (
+                      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender-soft text-xs font-medium text-lavender-foreground">
+                        {userInitial}
+                      </span>
+                    )}
+                  </article>
+
+                  {isCompanion && isLast && (
+                    <div className="flex flex-wrap gap-2 pl-13">
+                      {COMPANION_QUICK_CHIPS.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => handleChip(chip)}
+                          className="cursor-pointer rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground/85 shadow-2xs transition-colors hover:border-primary/35 hover:bg-primary-soft/50"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Pill Bottom Composer matching reference */}
+          <div className="border-t border-border/70 bg-background/45 p-4 sm:px-6">
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pr-1.5 pl-5 shadow-2xs"
+            >
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your reflection…"
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden"
+              />
+              <button
+                type="button"
+                aria-label="Open voice preview"
+                onClick={() => setVoiceOpen(true)}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-lavender transition-colors hover:bg-lavender-soft"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+              <button
+                type="submit"
+                aria-label="Send message"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        </section>
       </div>
 
       <VoicePreviewDialog open={voiceOpen} onOpenChange={setVoiceOpen} />

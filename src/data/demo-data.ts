@@ -353,17 +353,17 @@ export const INITIAL_ADHD_PLAN: AdhdTaskPlan = {
 export const GUIDED_EXERCISES: GuidedExercise[] = [
   {
     id: "ex-breathing",
-    title: "4-4-6 Softening Breath",
+    title: "4-7-8 Breathing",
     kind: "breathing",
     categoryLabel: "Breathing",
-    duration: "2–4 min",
+    duration: "1–3 min",
     whenHelpful: "When your mind feels brisk or shoulders sit high",
     description:
-      "A slightly longer exhale gently signals physiological settling without forcing stillness.",
+      "Calm your mind in just 1 minute with a slow, unhurried exhale that gently signals settling.",
     steps: [
       "Inhale calmly through the nose for 4 counts.",
-      "Rest gently at the top for 4 counts without clenching.",
-      "Exhale softly through parted lips for 6 counts.",
+      "Rest gently at the top without clenching.",
+      "Exhale softly through parted lips for an unhurried longer count.",
       "Repeat for four unhurried rounds.",
     ],
   },
@@ -436,38 +436,38 @@ export const INITIAL_CHECK_INS: DailyCheckIn[] = [
 export const INITIAL_COMPANION_THREADS: CompanionThread[] = [
   {
     id: "thread-1",
-    title: "Unpacking afternoon hesitation",
-    dateLabel: "Today · Morning",
+    title: "Feeling overwhelmed…",
+    dateLabel: "Today · 10:24 AM",
     topicTag: "Focus & Pacing",
     messages: [
       {
         id: "m-1",
         role: "companion",
         content:
-          "Good morning, Elena. Yesterday you noticed closing your laptop at six made the evening noticeably quieter. What feels most alive or slightly heavy as you step into today?",
-        timestamp: "08:42",
+          "I understand you've been feeling stretched this week. Before we jump to fixes, would you like to explore what's been contributing most to that weight, or start with a brief calming reset?",
+        timestamp: "10:24 AM",
       },
       {
         id: "m-2",
         role: "user",
         content:
           "I have a quiet morning, which I'm grateful for, but I keep putting off the Q1 roadmap memo. Every time I think about opening it, I suddenly decide my desk needs organizing.",
-        timestamp: "08:44",
+        timestamp: "10:25 AM",
       },
       {
         id: "m-3",
         role: "companion",
         content:
           "That shift toward tidying sounds familiar from your notes last week — it often seems to show up as a soft buffer rather than simple avoidance. Before we jump to productivity fixes: is it the size of the memo that feels heavy, or uncertainty about what a 'good enough' first draft looks like?",
-        timestamp: "08:45",
+        timestamp: "10:26 AM",
         observationTag: "Gentle hypothesis · Connected to Behavioural Patterns",
       },
     ],
   },
   {
     id: "thread-2",
-    title: "Protecting 4 p.m. transitions",
-    dateLabel: "Nov 21",
+    title: "Sleep and afternoon focus",
+    dateLabel: "Yesterday",
     topicTag: "Recovery",
     messages: [
       {
@@ -475,14 +475,14 @@ export const INITIAL_COMPANION_THREADS: CompanionThread[] = [
         role: "user",
         content:
           "I feel guilty saying no to late-afternoon catch-ups, even though I know I'm barely listening by 4:30.",
-        timestamp: "17:12",
+        timestamp: "5:12 PM",
       },
       {
         id: "m-5",
         role: "companion",
         content:
           "It makes sense that declining feels uncomfortable if responsiveness is one of your core values. At the same time, attending while depleted may not serve either you or the other person well. What would a warm, honest alternative sound like — such as offering a 10 a.m. slot tomorrow instead?",
-        timestamp: "17:13",
+        timestamp: "5:13 PM",
         observationTag: "Values check · Not blindly agreeing",
       },
     ],
@@ -541,7 +541,7 @@ export const INITIAL_REFLECTIONS: InterventionReflection[] = [
 ];
 
 export const INITIAL_PREFERENCES: UserPreferences = {
-  displayName: "Elena",
+  displayName: "Alex",
   companionStyle: "Warm & Socratic",
   checkInCadence: "Morning & evening",
   rememberReflections: true,
@@ -551,10 +551,9 @@ export const INITIAL_PREFERENCES: UserPreferences = {
 };
 
 export const REFLECTION_PROMPT_CHIPS = [
-  "Help me untangle what feels heavy today",
-  "I'm procrastinating on something unclear",
-  "Check a pattern I've been noticing lately",
-  "Help me plan a realistic low-energy afternoon",
+  "Help me understand this feeling",
+  "Show me patterns",
+  "Suggest a calming exercise",
 ];
 
 export function generateLocalCompanionReply(

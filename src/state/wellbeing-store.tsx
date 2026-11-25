@@ -27,7 +27,7 @@ import type {
   WellbeingStatement,
 } from "@/types/wellbeing";
 
-const STORAGE_KEY = "n35-prototype-demo-v1";
+const STORAGE_KEY = "n35-prototype-demo-v2";
 
 interface PersistedState {
   statements: WellbeingStatement[];
@@ -77,6 +77,7 @@ interface WellbeingContextValue extends PersistedState {
   setAdhdTask: (title: string, whyItFeelsHeavy: string, steps: { text: string; minutes: number }[]) => void;
   sendCompanionMessage: (content: string, threadId?: string) => void;
   createCompanionThread: (initialPrompt?: string) => string;
+  clearCompanionHistory: () => void;
   saveMessageToWellbeing: (threadId: string, messageId: string, dimensionId: DimensionId) => void;
   updateGoalStatus: (id: string, status: ProgressGoal["status"]) => void;
   addInterventionReflection: (
@@ -375,6 +376,27 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
         setState((prev) => ({ ...prev, threads: [nextThread, ...prev.threads] }));
         setActiveThreadId(newId);
         return newId;
+      },
+
+      clearCompanionHistory() {
+        const freshId = `thread-${Date.now()}`;
+        const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const freshThread: CompanionThread = {
+          id: freshId,
+          title: "Fresh quiet reflection",
+          dateLabel: "Just now",
+          topicTag: "Reflection",
+          messages: [
+            {
+              id: `msg-fresh-${Date.now()}`,
+              role: "companion",
+              content: `Your conversation history is cleared, ${state.preferences.displayName}. Whenever you're ready, what feels worth exploring gently right now?`,
+              timestamp: nowLabel,
+            },
+          ],
+        };
+        setState((prev) => ({ ...prev, threads: [freshThread] }));
+        setActiveThreadId(freshId);
       },
 
       saveMessageToWellbeing(threadId, messageId, dimensionId) {

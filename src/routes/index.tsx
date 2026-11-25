@@ -1,23 +1,26 @@
 import { useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowRight,
+  BarChart3,
+  CalendarCheck2,
   Check,
-  Lock,
-  MessageCircleHeart,
+  Info,
+  Mic,
   Send,
+  ShieldCheck,
   Sparkles,
-  ThumbsUp,
-  X,
+  Sprout,
 } from "lucide-react";
 import { toast } from "sonner";
-import sunriseBotanical from "@/assets/sunrise-botanical.png";
 import { REFLECTION_PROMPT_CHIPS } from "@/data/demo-data";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { WellbeingBalanceVisual } from "@/components/home/WellbeingBalanceVisual";
+import { PageBanner } from "@/components/layout/PageBanner";
+import { LotusOrb } from "@/components/layout/N35Mark";
+import { WellbeingRadarChart } from "@/components/home/WellbeingRadarChart";
 import { MoodCheckInCard } from "@/components/home/MoodCheckInCard";
+import { VoicePreviewDialog } from "@/components/companion/VoicePreviewDialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,15 +57,26 @@ function HomeDashboard() {
   } = useWellbeing();
 
   const [reflectionInput, setReflectionInput] = useState("");
+  const [voiceOpen, setVoiceOpen] = useState(false);
 
   const featuredInsight =
     insights.find((item) => item.status === "active") ?? insights[0];
-  const completedHabits = habits.filter((h) => h.completed).length;
+  const todayHabits = habits.slice(0, 3);
+  const completedHabits = todayHabits.filter((h) => h.completed).length;
+  const habitRatio = Math.round((completedHabits / Math.max(1, todayHabits.length)) * 100);
 
   const launchReflection = (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed) {
       navigate({ to: "/companion" });
+      return;
+    }
+    if (trimmed === "Show me patterns") {
+      navigate({ to: "/insights" });
+      return;
+    }
+    if (trimmed === "Suggest a calming exercise") {
+      navigate({ to: "/habits" });
       return;
     }
     createCompanionThread(trimmed);
@@ -71,94 +85,71 @@ function HomeDashboard() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Sunrise Greeting Header */}
-      <section className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-(--shadow-card)">
-        <img
-          src={sunriseBotanical}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-50 sm:w-3/5 sm:opacity-75"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-card via-card/92 to-card/25"
-        />
-        <div className="relative z-10 flex flex-col justify-between gap-4 px-6 py-7 sm:px-9 sm:py-9 md:flex-row md:items-end">
-          <div className="max-w-xl space-y-2">
-            <p className="text-xs font-medium tracking-[0.14em] text-primary uppercase">
-              Wednesday, November 25 · Quiet Morning
-            </p>
-            <h1 className="font-editorial text-3xl font-normal tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
-              Good morning, {preferences.displayName}.
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-              You have a calm morning window before afternoon meetings begin. Take a moment to check
-              in, untangle one thought, or keep today deliberately light.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Badge variant="demo" className="whitespace-nowrap">
-              Interactive Prototype · Demo Data
-            </Badge>
-          </div>
-        </div>
-      </section>
+    <div>
+      <PageBanner
+        title={`Good morning, ${preferences.displayName}`}
+        subtitle="A little progress, at your own pace."
+      />
 
       {/* Two-Column Desktop Composition */}
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Primary Left Column (7/12) */}
-        <div className="space-y-7 lg:col-span-7">
-          {/* AI Reflection Composer */}
-          <section className="surface-card p-6 sm:p-7">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <MessageCircleHeart className="h-4 w-4 text-primary" />
+        <div className="space-y-6 lg:col-span-7">
+          {/* Signature Lavender-Mist Reflection Card */}
+          <section className="surface-lavender-aura p-6 sm:p-7">
+            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+              <LotusOrb size="md" className="mx-auto sm:mx-0" />
+              <div className="w-full flex-1 space-y-2">
                 <h2 className="font-editorial text-xl font-medium text-foreground">
-                  Start a quiet reflection
+                  Your space to reflect
                 </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  You mentioned feeling stretched this week. Would you like to explore what's been
+                  contributing to that?
+                </p>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    launchReflection(reflectionInput);
+                  }}
+                  className="mt-3 flex items-center gap-2 rounded-full border border-border/90 bg-card/95 py-1.5 pr-1.5 pl-4 shadow-2xs"
+                >
+                  <input
+                    type="text"
+                    value={reflectionInput}
+                    onChange={(e) => setReflectionInput(e.target.value)}
+                    placeholder="Share what's on your mind…"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Preview voice reflection"
+                    onClick={() => setVoiceOpen(true)}
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-lavender-soft text-lavender-foreground transition-colors hover:bg-lavender-soft/75"
+                  >
+                    <Mic className="h-4 w-4" />
+                  </button>
+                  {reflectionInput.trim() && (
+                    <button
+                      type="submit"
+                      aria-label="Send reflection"
+                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </form>
               </div>
-              <Link
-                to="/companion"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                Open Companion
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                launchReflection(reflectionInput);
-              }}
-              className="mt-4"
-            >
-              <textarea
-                rows={3}
-                value={reflectionInput}
-                onChange={(e) => setReflectionInput(e.target.value)}
-                placeholder="What is sitting quietly on your mind right now? No need to make it tidy…"
-                className="w-full resize-none rounded-2xl border border-input bg-background/70 px-4 py-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:border-primary/50 focus:outline-hidden"
-              />
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-muted-foreground">
-                  Thoughtful, non-diagnostic dialogue · Local demo replies
-                </span>
-                <Button type="submit" size="sm">
-                  <Send className="h-3.5 w-3.5" />
-                  Reflect with N3:5
-                </Button>
-              </div>
-            </form>
-
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-border/70 pt-4">
+            <div className="mt-5 flex flex-wrap gap-2">
               {REFLECTION_PROMPT_CHIPS.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   onClick={() => launchReflection(chip)}
-                  className="cursor-pointer rounded-full border border-border bg-surface-tinted/75 px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary-soft/60 hover:text-primary-soft-foreground"
+                  className="cursor-pointer rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground/85 shadow-2xs transition-colors hover:border-primary/35 hover:bg-primary-soft/55"
                 >
                   {chip}
                 </button>
@@ -166,178 +157,186 @@ function HomeDashboard() {
             </div>
           </section>
 
-          {/* Thoughtful Insight Card */}
-          {featuredInsight && (
-            <section className="surface-card relative overflow-hidden p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="hypothesis">
-                    <Sparkles className="h-3 w-3" />
-                    AI Hypothesis · {featuredInsight.confidence}
-                  </Badge>
-                  <Badge variant="demo">Demo sample</Badge>
-                </div>
-                <Link
-                  to="/insights"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                >
-                  All insights
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+          {/* Your Wellbeing, Over Time — 8-Dimension Radar Card */}
+          <section className="surface-card p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                <h2 className="font-editorial text-lg font-medium text-foreground">
+                  Your wellbeing, over time
+                </h2>
+              </div>
+              <Badge variant="demo">Demo · Qualitative coverage</Badge>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+              <div className="md:col-span-7">
+                <WellbeingRadarChart compact />
               </div>
 
-              <h2 className="mt-3.5 font-editorial text-xl leading-snug font-medium text-foreground">
-                {featuredInsight.title}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {featuredInsight.summary}
+              <div className="space-y-4 md:col-span-5">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Personal Rhythm</p>
+                  <p className="mt-1 font-editorial text-2xl font-medium text-foreground">
+                    Steady &amp; grounded
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Qualitative profile balance across your 8 dimensions — no clinical or
+                    diagnostic scores.
+                  </p>
+                </div>
+
+                <div className="surface-sage-tint p-4">
+                  <Sprout className="h-5 w-5 text-primary" />
+                  <p className="mt-2 text-sm font-medium text-foreground">
+                    You're building steady rhythm
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Keep returning gently to your daily anchors.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Quiet Context Right Column (5/12) */}
+        <div className="space-y-6 lg:col-span-5">
+          {/* A Pattern to Explore Card */}
+          {featuredInsight && (
+            <section className="surface-card p-6">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-lavender-soft text-lavender">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </span>
+                  <h2 className="font-editorial text-lg font-medium text-foreground">
+                    A pattern to explore
+                  </h2>
+                </div>
+                <Badge variant="hypothesis">AI Hypothesis</Badge>
+              </div>
+
+              <p className="mt-3.5 text-sm leading-relaxed text-foreground/90">
+                {featuredInsight.title}.
               </p>
-              <p className="mt-3 rounded-xl bg-lavender-soft/60 px-3.5 py-2.5 text-xs leading-relaxed text-lavender-foreground">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {featuredInsight.nonCausalNote}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex flex-wrap gap-1.5">
-                  {featuredInsight.provenance.map((source) => (
-                    <span
-                      key={source}
-                      className="rounded-full bg-surface-tinted px-2.5 py-0.5 text-[11px] text-muted-foreground"
-                    >
-                      {source}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    onClick={() => {
-                      updateInsightStatus(featuredInsight.id, "confirmed");
-                      toast.success("Marked as resonant in your local insights");
-                    }}
-                  >
-                    <ThumbsUp className="h-3.5 w-3.5" />
-                    Feels accurate
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      updateInsightStatus(featuredInsight.id, "dismissed", "Doesn't fit right now");
-                      toast("Hypothesis dismissed — N3:5 will step back from this angle");
-                    }}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    Dismiss
-                  </Button>
-                </div>
+              <p className="mt-4 text-xs font-semibold text-foreground">
+                Does this feel accurate?
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <Button
+                  className="rounded-full"
+                  onClick={() => {
+                    updateInsightStatus(featuredInsight.id, "confirmed");
+                    toast.success("Confirmed as resonant in your local insights");
+                  }}
+                >
+                  <Check className="h-4 w-4" />
+                  Yes
+                </Button>
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => {
+                    updateInsightStatus(featuredInsight.id, "dismissed", "Not quite");
+                    toast("Noted — you can review or restore it in Insights");
+                  }}
+                >
+                  Not quite
+                </Button>
               </div>
             </section>
           )}
 
-          {/* Calm Daily Action Checklist */}
-          <section className="surface-card p-6 sm:p-7">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="font-editorial text-xl font-medium text-foreground">
-                  Gentle actions for today
+          {/* Today, Gently Checklist Card */}
+          <section className="surface-card p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarCheck2 className="h-4 w-4 text-lavender" />
+                <h2 className="font-editorial text-lg font-medium text-foreground">
+                  Today, gently
                 </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {completedHabits} of {habits.length} completed · Choose what genuinely serves your
-                  day
-                </p>
               </div>
               <Link
                 to="/habits"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-primary hover:underline"
               >
-                Open Daily Habits
-                <ArrowRight className="h-3.5 w-3.5" />
+                Full plan
               </Link>
             </div>
 
-            <ul className="mt-4 space-y-2.5">
-              {habits.slice(0, 4).map((habit) => (
+            <ul className="mt-4 space-y-3">
+              {todayHabits.map((habit) => (
                 <li key={habit.id}>
                   <button
                     type="button"
                     onClick={() => toggleHabit(habit.id)}
-                    className={`flex w-full cursor-pointer items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${
-                      habit.completed
-                        ? "border-primary/20 bg-primary-soft/45"
-                        : "border-border bg-background/55 hover:bg-surface-tinted"
-                    }`}
+                    className="flex w-full cursor-pointer items-center gap-3 text-left transition-opacity hover:opacity-85"
                   >
-                    <span className="flex items-start gap-3">
-                      <span
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                          habit.completed
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-card text-transparent"
-                        }`}
-                      >
-                        <Check className="h-3 w-3" />
-                      </span>
-                      <span>
-                        <span
-                          className={`block text-sm font-medium ${
-                            habit.completed ? "text-muted-foreground line-through" : "text-foreground"
-                          }`}
-                        >
-                          {habit.title}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {habit.cue}
-                        </span>
-                      </span>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        habit.completed
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-transparent"
+                      }`}
+                    >
+                      <Check className="h-3 w-3" />
                     </span>
-                    <span className="shrink-0 rounded-full bg-surface-tinted px-2.5 py-0.5 text-[11px] text-muted-foreground">
-                      {habit.duration}
+                    <span
+                      className={`text-sm ${
+                        habit.completed ? "text-muted-foreground line-through" : "text-foreground"
+                      }`}
+                    >
+                      {habit.title}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
-          </section>
-        </div>
 
-        {/* Quiet Context Right Column (5/12) */}
-        <div className="space-y-7 lg:col-span-5">
-          <WellbeingBalanceVisual />
+            <div className="mt-5 flex items-center gap-3">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-tinted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${habitRatio}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {completedHabits} of {todayHabits.length} completed
+              </span>
+            </div>
+          </section>
+
+          {/* Compact Mood Check-In */}
           <MoodCheckInCard />
 
-          {/* Privacy & Boundaries Reminder */}
-          <section className="surface-panel p-6">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground">
-                <Lock className="h-4 w-4" />
-              </div>
-              <div className="space-y-1.5">
-                <h3 className="font-editorial text-lg font-medium text-foreground">
-                  Yours alone, with clear boundaries
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Your reflections are never shared with an employer or third party, and N3:5 never
-                  makes clinical diagnoses. Everything you confirm or dismiss stays under your
-                  control.
-                </p>
-                <div className="flex flex-wrap items-center gap-3 pt-2 text-xs font-medium">
-                  <Link to="/settings" className="text-primary hover:underline">
-                    Privacy controls
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setSafetyOpen(true)}
-                    className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    Crisis & human support
-                  </button>
-                </div>
-              </div>
+          {/* Quiet Single-Row Privacy Reminder matching reference */}
+          <section className="surface-sage-tint flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+              <p className="text-xs leading-snug text-foreground/85">
+                Your reflections are private. You control what is remembered.
+              </p>
             </div>
+            <button
+              type="button"
+              aria-label="Safety and privacy boundaries"
+              onClick={() => setSafetyOpen(true)}
+              className="cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              <Info className="h-4 w-4" />
+            </button>
           </section>
         </div>
       </div>
+
+      <VoicePreviewDialog open={voiceOpen} onOpenChange={setVoiceOpen} />
     </div>
   );
 }

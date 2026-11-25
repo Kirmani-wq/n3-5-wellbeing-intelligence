@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Plus } from "lucide-react";
+import { Award, CheckCircle2, Plus, Sparkles, Target } from "lucide-react";
 import { toast } from "sonner";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageBanner } from "@/components/layout/PageBanner";
 import { MoodEnergyChart } from "@/components/progress/MoodEnergyChart";
 import type { InterventionReflection, ProgressGoal } from "@/types/wellbeing";
 
@@ -37,10 +38,12 @@ const CONSISTENCY_DEMO = [
   { name: "6 p.m. shutdown boundary", days: [true, false, true, true, false, true, true] },
 ];
 const DAY_LABELS = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
+const HELPFUL_BARS = [24, 34, 40, 52, 46, 58];
 
 function ProgressPage() {
   const { checkIns, goals, reflections, updateGoalStatus, addInterventionReflection } =
     useWellbeing();
+  const [activeTab, setActiveTab] = useState<string>("overview");
   const [range, setRange] = useState<"7" | "14">("14");
   const [showReflectionForm, setShowReflectionForm] = useState(false);
   const [practice, setPractice] = useState("");
@@ -70,70 +73,200 @@ function ProgressPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border/80 pb-6 md:flex-row md:items-end">
-        <div className="max-w-2xl space-y-1.5">
-          <Badge variant="demo">Demo trend data · Non-clinical reflection</Badge>
-          <h1 className="font-editorial text-3xl font-normal text-foreground sm:text-4xl">
-            Progress & Rhythm
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Notice how your mood, energy, and gentle routines move over time. Built for self-trust
-            and curiosity — never clinical scoring or rigid streaks.
-          </p>
-        </div>
+    <div>
+      <PageBanner
+        title="Your Progress"
+        subtitle="Celebrate your journey"
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "habits", label: "Habits" },
+          { id: "interventions", label: "Interventions" },
+          { id: "goals", label: "Goals" },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
 
-        <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
-          {(["7", "14"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRange(r)}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                range === r
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Past {r} days
-            </button>
-          ))}
-        </div>
-      </header>
+      {/* OVERVIEW TAB — matches 05_progress_reference.png */}
+      {activeTab === "overview" && (
+        <div className="space-y-6">
+          {/* Top row: Wellbeing Trends (8/12) + Key Milestones (4/12) */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="surface-card p-6 lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="font-editorial text-lg font-semibold text-foreground">
+                    Wellbeing Trends
+                  </h2>
+                  <Badge variant="demo">Demo</Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-xs">
+                  <span className="flex items-center gap-1.5 text-foreground/85">
+                    <span className="h-2 w-2 rounded-full bg-primary" /> Mood
+                  </span>
+                  <span className="flex items-center gap-1.5 text-foreground/85">
+                    <span className="h-2 w-2 rounded-full bg-lavender" /> Energy
+                  </span>
+                  <span className="flex items-center gap-1.5 text-foreground/85">
+                    <span className="h-2 w-2 rounded-full bg-sky" /> Rest
+                  </span>
+                  <div className="flex items-center gap-1 rounded-full border border-border bg-surface-tinted p-0.5">
+                    {(["7", "14"] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRange(r)}
+                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                          range === r
+                            ? "bg-card text-foreground shadow-2xs"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {r}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4">
+                <MoodEnergyChart data={chartData} compact />
+              </div>
+            </section>
 
-      {/* Mood & Energy Chart */}
-      <section className="surface-card p-6 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-editorial text-xl font-medium text-foreground">
-              Mood & energy rhythm
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Reflects local demo history plus any check-in you save on Home
-            </p>
+            <section className="surface-card p-6 lg:col-span-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-editorial text-lg font-semibold text-foreground">
+                  Key Milestones
+                </h2>
+                <Badge variant="demo">Demo</Badge>
+              </div>
+              <div className="mt-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunrise-soft text-sunrise-foreground">
+                    <Award className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Steady morning rhythm
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Checked in 5 mornings this week — without streak pressure.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lavender-soft text-lavender-foreground">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Completed 3 resets
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Practised breathing and grounding pauses this month.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
-          <div className="flex items-center gap-4 text-xs">
-            <span className="flex items-center gap-1.5 text-foreground/85">
-              <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-              Emotional steadiness
-            </span>
-            <span className="flex items-center gap-1.5 text-foreground/85">
-              <span className="h-2.5 w-2.5 rounded-full bg-sky" />
-              Energy reserve
-            </span>
+
+          {/* Bottom row: Your Goals (8/12) + What's Helping Most (4/12) */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="surface-card p-6 lg:col-span-8">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Target className="h-4 w-4 text-lavender" />
+                  <h2 className="font-editorial text-lg font-semibold text-foreground">
+                    Your Goals
+                  </h2>
+                </div>
+                <span className="text-xs text-muted-foreground">Click pill to update status</span>
+              </div>
+
+              <div className="mt-4 space-y-4">
+                {goals.map((goal) => {
+                  const barPct =
+                    goal.status === "Milestone reached"
+                      ? 100
+                      : goal.status === "In rhythm"
+                        ? 68
+                        : 38;
+                  return (
+                    <div
+                      key={goal.id}
+                      className="rounded-2xl border border-border bg-background/55 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-foreground">{goal.title}</p>
+                        <button
+                          type="button"
+                          onClick={() => cycleGoalStatus(goal)}
+                          className="cursor-pointer"
+                        >
+                          <Badge
+                            variant={
+                              goal.status === "Milestone reached"
+                                ? "confirmed"
+                                : goal.status === "In rhythm"
+                                  ? "sky"
+                                  : "sunrise"
+                            }
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {goal.status}
+                          </Badge>
+                        </button>
+                      </div>
+                      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-tinted">
+                        <div
+                          className="h-full rounded-full bg-primary transition-all duration-500"
+                          style={{ width: `${barPct}%` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground">{goal.reflection}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="surface-card flex flex-col justify-between p-6 lg:col-span-4">
+              <div>
+                <h2 className="font-editorial text-lg font-semibold text-foreground">
+                  What's Helping Most
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Qualitative helpfulness logged in your demo reflections (no clinical score)
+                </p>
+              </div>
+              <div className="my-5 flex h-20 items-end justify-between gap-2 px-1">
+                {HELPFUL_BARS.map((h, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 rounded-t-md bg-primary/75"
+                    style={{ height: `${h}px` }}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
+                <span className="font-medium text-primary">Walks &amp; 3-min starts</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("interventions")}
+                  className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Reflect →
+                </button>
+              </div>
+            </section>
           </div>
         </div>
+      )}
 
-        <div className="mt-6">
-          <MoodEnergyChart data={chartData} />
-        </div>
-      </section>
-
-      {/* Habit Consistency + Goals */}
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-        {/* Gentle Habit Consistency */}
-        <section className="surface-card p-6 lg:col-span-6">
+      {/* HABITS TAB */}
+      {activeTab === "habits" && (
+        <section className="surface-card p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-editorial text-xl font-medium text-foreground">
               Gentle habit rhythm
@@ -172,9 +305,11 @@ function ProgressPage() {
             ))}
           </div>
         </section>
+      )}
 
-        {/* Goals & Milestones */}
-        <section className="surface-card p-6 lg:col-span-6">
+      {/* GOALS TAB */}
+      {activeTab === "goals" && (
+        <section className="surface-card p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-editorial text-xl font-medium text-foreground">
               Goals & milestones
@@ -215,10 +350,11 @@ function ProgressPage() {
             ))}
           </ul>
         </section>
-      </div>
+      )}
 
-      {/* Intervention Reflections */}
-      <section className="surface-card p-6 sm:p-7">
+      {/* INTERVENTIONS TAB */}
+      {activeTab === "interventions" && (
+        <section className="surface-card p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-editorial text-xl font-medium text-foreground">
@@ -309,6 +445,7 @@ function ProgressPage() {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }
