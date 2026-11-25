@@ -79,8 +79,8 @@ function CompanionPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !activeThread) return;
-    sendCompanionMessage(input, activeThread.id);
+    if (!input.trim()) return;
+    sendCompanionMessage(input, activeThread?.id);
     setInput("");
   };
 
@@ -93,8 +93,7 @@ function CompanionPage() {
       navigate({ to: "/habits" });
       return;
     }
-    if (!activeThread) return;
-    sendCompanionMessage("I'd like to unpack what's behind this hesitation.", activeThread.id);
+    sendCompanionMessage("I'd like to unpack what's behind this hesitation.", activeThread?.id);
   };
 
   return (
@@ -124,7 +123,9 @@ function CompanionPage() {
                 <h2 className="font-editorial text-base font-semibold text-foreground">
                   Conversation History
                 </h2>
-                <Badge variant="demo">Local</Badge>
+                <Badge variant={mode === "cloud" ? "confirmed" : "demo"}>
+                  {mode === "cloud" ? "Private" : "Local"}
+                </Badge>
               </div>
 
               <ul className="mt-4 space-y-2">
@@ -206,6 +207,17 @@ function CompanionPage() {
         <section className="surface-card flex h-[620px] flex-col overflow-hidden lg:col-span-8">
           {/* Spacious editorial messages */}
           <div ref={scrollContainerRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
+            {(!activeThread || activeThread.messages.length === 0) && (
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <p className="font-editorial text-lg font-medium text-foreground">
+                  A quiet place to think out loud
+                </p>
+                <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+                  Share what is on your mind below. Your reflections stay strictly private, and
+                  nothing enters your long-term memory unless you explicitly save or approve it.
+                </p>
+              </div>
+            )}
             {activeThread?.messages.map((msg, idx) => {
               const isCompanion = msg.role === "companion";
               const isLast = idx === (activeThread.messages.length ?? 0) - 1;
