@@ -11,6 +11,7 @@ import {
   INITIAL_STATEMENTS,
   generateLocalCompanionReply,
 } from "@/data/demo-data";
+import { extractFirstName } from "@/lib/greeting";
 import type {
   AdhdTaskPlan,
   CompanionThread,
@@ -27,7 +28,7 @@ import type {
   WellbeingStatement,
 } from "@/types/wellbeing";
 
-const STORAGE_KEY = "n35-prototype-demo-v3";
+const STORAGE_KEY = "n35-prototype-demo-v4";
 
 interface PersistedState {
   statements: WellbeingStatement[];
@@ -342,11 +343,14 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
       createCompanionThread(initialPrompt) {
         const newId = `thread-${Date.now()}`;
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const firstName = extractFirstName(state.preferences.displayName);
         const messages: CompanionThread["messages"] = [
           {
             id: `msg-init-${Date.now()}`,
             role: "companion",
-            content: `Whenever you're ready, ${state.preferences.displayName}. What feels worth exploring quietly right now?`,
+            content: firstName
+              ? `Whenever you're ready, ${firstName}. What feels worth exploring quietly right now?`
+              : "Whenever you're ready. What feels worth exploring quietly right now?",
             timestamp: nowLabel,
           },
         ];
@@ -381,6 +385,7 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
       clearCompanionHistory() {
         const freshId = `thread-${Date.now()}`;
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const firstName = extractFirstName(state.preferences.displayName);
         const freshThread: CompanionThread = {
           id: freshId,
           title: "Fresh quiet reflection",
@@ -390,7 +395,9 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
             {
               id: `msg-fresh-${Date.now()}`,
               role: "companion",
-              content: `Your conversation history is cleared, ${state.preferences.displayName}. Whenever you're ready, what feels worth exploring gently right now?`,
+              content: firstName
+                ? `Your conversation history is cleared, ${firstName}. Whenever you're ready, what feels worth exploring gently right now?`
+                : "Your conversation history is cleared. Whenever you're ready, what feels worth exploring gently right now?",
               timestamp: nowLabel,
             },
           ],

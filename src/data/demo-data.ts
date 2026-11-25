@@ -564,7 +564,7 @@ export const INITIAL_REFLECTIONS: InterventionReflection[] = [
 ];
 
 export const INITIAL_PREFERENCES: UserPreferences = {
-  displayName: "Alex",
+  displayName: "",
   companionStyle: "Warm & Socratic",
   checkInCadence: "Morning & evening",
   rememberReflections: true,

@@ -208,6 +208,7 @@ function SettingsPage() {
                     type="text"
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Enter your first name (optional)"
                     className="max-w-xs flex-1 rounded-xl border border-input bg-background px-3.5 py-2 text-sm text-foreground focus:border-primary/50 focus:outline-hidden"
                   />
                   <Button
@@ -215,9 +216,10 @@ function SettingsPage() {
                     variant="soft"
                     onClick={() => {
                       const clean = nameInput.trim();
-                      if (!clean) return;
                       updatePreferences({ displayName: clean });
-                      toast.success(`Greeting updated to ${clean}`);
+                      toast.success(
+                        clean ? `Greeting updated to ${clean}` : "Greeting reset to neutral",
+                      );
                     }}
                   >
                     Save name
@@ -323,8 +325,18 @@ function SettingsPage() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               Sign-in, cloud sync, and subscription management are intentionally omitted in this
-              visual prototype phase. You are exploring a local personal demo session as{" "}
-              <span className="font-medium text-foreground">{preferences.displayName}</span>.
+              visual prototype phase.{" "}
+              {preferences.displayName.trim() ? (
+                <>
+                  You are exploring a local personal prototype session as{" "}
+                  <span className="font-medium text-foreground">
+                    {preferences.displayName.trim()}
+                  </span>
+                  .
+                </>
+              ) : (
+                "You are exploring a local personal prototype session with no account connected."
+              )}
             </p>
           </section>
 
@@ -355,7 +367,7 @@ function SettingsPage() {
                 className="w-full justify-start"
                 onClick={() => {
                   resetDemoState();
-                  setNameInput("Alex");
+                  setNameInput("");
                   toast.success("Restored original N3:5 demo dataset");
                 }}
               >
@@ -429,7 +441,7 @@ function SettingsPage() {
               size="sm"
               onClick={() => {
                 resetDemoState();
-                setNameInput("Alex");
+                setNameInput("");
                 setDeleteOpen(false);
                 toast("Local edits cleared and demo prototype reset");
               }}

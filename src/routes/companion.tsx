@@ -9,8 +9,10 @@ import {
   Plus,
   Send,
   Trash2,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getProfileInitial } from "@/lib/greeting";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,7 +67,7 @@ function CompanionPage() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? threads[0];
-  const userInitial = (preferences.displayName.trim()[0] ?? "A").toUpperCase();
+  const userInitial = getProfileInitial(preferences.displayName);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -249,7 +251,7 @@ function CompanionPage() {
 
                     {!isCompanion && (
                       <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender-soft text-xs font-medium text-lavender-foreground">
-                        {userInitial}
+                        {userInitial ?? <User className="h-3.5 w-3.5" aria-hidden="true" />}
                       </span>
                     )}
                   </article>

@@ -142,7 +142,7 @@ function MyWellbeingPage() {
               <div className="flex flex-col items-center text-center lg:col-span-3">
                 <LotusOrb size="lg" />
                 <h2 className="mt-4 font-editorial text-xl font-medium text-foreground">
-                  {preferences.displayName}
+                  {preferences.displayName.trim() || "Your profile"}
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Local Demo Profile · {confirmedTotal} confirmed

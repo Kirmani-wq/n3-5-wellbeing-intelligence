@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { REFLECTION_PROMPT_CHIPS } from "@/data/demo-data";
+import { formatHomeGreeting } from "@/lib/greeting";
 import { useWellbeing } from "@/state/wellbeing-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,13 @@ function HomeDashboard() {
   const [reflectionInput, setReflectionInput] = useState("");
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [radarWindow, setRadarWindow] = useState<"4w" | "all">("4w");
+  const [localHour, setLocalHour] = useState<number>(9);
+
+  useEffect(() => {
+    setLocalHour(new Date().getHours());
+  }, []);
+
+  const greetingTitle = formatHomeGreeting(localHour, preferences.displayName);
 
   const featuredInsight =
     insights.find((item) => item.status === "active") ?? insights[0];
@@ -88,7 +96,7 @@ function HomeDashboard() {
   return (
     <div>
       <PageBanner
-        title={`Good morning, ${preferences.displayName}`}
+        title={greetingTitle}
         subtitle="A little progress, at your own pace."
       />
 

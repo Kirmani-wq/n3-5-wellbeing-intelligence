@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart } from "lucide-react";
+import { Heart, User } from "lucide-react";
 import horizonMistBanner from "@/assets/horizon-mist-banner.png";
+import { getProfileInitial } from "@/lib/greeting";
 import { useWellbeing } from "@/state/wellbeing-store";
 
 export interface PageBannerTab {
@@ -29,7 +30,7 @@ export function PageBanner({
   rightAction,
 }: PageBannerProps) {
   const { preferences } = useWellbeing();
-  const initial = (preferences.displayName.trim()[0] ?? "A").toUpperCase();
+  const initial = getProfileInitial(preferences.displayName);
 
   return (
     <header className="relative -mx-4 mb-6 overflow-hidden border-b border-border/80 sm:-mx-7 lg:-mx-10 lg:-mt-8">
@@ -67,7 +68,7 @@ export function PageBanner({
               aria-label="Profile and settings"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-lavender/25 bg-lavender-soft text-sm font-medium text-lavender-foreground transition-transform hover:scale-105"
             >
-              {initial}
+              {initial ?? <User className="h-4 w-4" aria-hidden="true" />}
             </Link>
           </div>
         </div>
