@@ -58,6 +58,7 @@ function HomeDashboard() {
 
   const [reflectionInput, setReflectionInput] = useState("");
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [radarWindow, setRadarWindow] = useState<"4w" | "all">("4w");
 
   const featuredInsight =
     insights.find((item) => item.status === "active") ?? insights[0];
@@ -166,7 +167,16 @@ function HomeDashboard() {
                   Your wellbeing, over time
                 </h2>
               </div>
-              <Badge variant="demo">Demo · Qualitative coverage</Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="demo">Demo</Badge>
+                <button
+                  type="button"
+                  onClick={() => setRadarWindow((w) => (w === "4w" ? "all" : "4w"))}
+                  className="cursor-pointer rounded-full border border-border bg-background/85 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-surface-tinted"
+                >
+                  {radarWindow === "4w" ? "Last 4 weeks ▾" : "All demo notes ▾"}
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 grid grid-cols-1 items-center gap-6 md:grid-cols-12">
@@ -178,7 +188,7 @@ function HomeDashboard() {
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Personal Rhythm</p>
                   <p className="mt-1 font-editorial text-2xl font-medium text-foreground">
-                    Steady &amp; grounded
+                    {radarWindow === "4w" ? "Steady & grounded" : "Broadening picture"}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Qualitative profile balance across your 8 dimensions — no clinical or

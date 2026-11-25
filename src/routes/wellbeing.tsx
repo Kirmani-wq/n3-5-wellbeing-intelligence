@@ -90,6 +90,7 @@ function MyWellbeingPage() {
   } = useWellbeing();
 
   const [activeTab, setActiveTab] = useState<string>("overview");
+  const [graphWindow, setGraphWindow] = useState<"14" | "7">("14");
   const [selectedDim, setSelectedDim] = useState<DimensionId>("experiences");
   const [sourceFilter, setSourceFilter] = useState<"all" | "confirmed" | "hypothesis">("all");
   const [newText, setNewText] = useState("");
@@ -224,9 +225,21 @@ function MyWellbeingPage() {
                     Mood, energy &amp; calm rhythm (demo history)
                   </p>
                 </div>
-                <Badge variant="demo">Past 14 days</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="demo">Demo</Badge>
+                  <button
+                    type="button"
+                    onClick={() => setGraphWindow((w) => (w === "14" ? "7" : "14"))}
+                    className="cursor-pointer rounded-full border border-border bg-background/85 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-surface-tinted"
+                  >
+                    {graphWindow === "14" ? "Past 14 days ▾" : "Past 7 days ▾"}
+                  </button>
+                </div>
               </div>
-              <MoodEnergyChart data={checkIns} compact />
+              <MoodEnergyChart
+                data={graphWindow === "7" ? checkIns.slice(-7) : checkIns}
+                compact
+              />
             </section>
 
             <section className="surface-lavender-aura flex flex-col justify-between p-6 lg:col-span-4">

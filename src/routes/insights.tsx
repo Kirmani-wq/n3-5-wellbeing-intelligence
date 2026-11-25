@@ -45,6 +45,7 @@ export const Route = createFileRoute("/insights")({
 function InsightsPage() {
   const { insights, checkIns, updateInsightStatus, updateInsightNote } = useWellbeing();
   const [activeTab, setActiveTab] = useState<string>("patterns");
+  const [trendWindow, setTrendWindow] = useState<"8" | "14">("8");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "confirmed" | "dismissed">(
     "all",
   );
@@ -138,7 +139,13 @@ function InsightsPage() {
                   <h2 className="font-editorial text-lg font-medium text-foreground">
                     Insights Over Time
                   </h2>
-                  <Badge variant="demo">Demo</Badge>
+                  <button
+                    type="button"
+                    onClick={() => setTrendWindow((w) => (w === "8" ? "14" : "8"))}
+                    className="cursor-pointer rounded-full border border-border bg-background/85 px-2.5 py-0.5 text-[11px] font-medium text-foreground/85 transition-colors hover:bg-surface-tinted"
+                  >
+                    {trendWindow === "8" ? "Past 8 days ▾" : "Past 14 days ▾"}
+                  </button>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
@@ -153,7 +160,11 @@ function InsightsPage() {
                 </div>
               </div>
               <div className="mt-3">
-                <MoodEnergyChart data={checkIns.slice(-8)} compact narrow />
+                <MoodEnergyChart
+                  data={trendWindow === "8" ? checkIns.slice(-8) : checkIns}
+                  compact
+                  narrow
+                />
               </div>
             </section>
           </div>
