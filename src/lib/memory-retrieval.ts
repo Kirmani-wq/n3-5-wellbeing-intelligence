@@ -1,4 +1,6 @@
-import { resolveLatestConsents, type ConsentRowLike } from "@/lib/consent";
+import { readCurrentConsents } from "@/lib/consent-service";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import type { DimensionId } from "@/types/wellbeing";
 
 export const DEFAULT_MAX_MEMORY_ITEMS = 12;
@@ -65,8 +67,7 @@ function clampLimit(requested: number | undefined, fallback: number, hardMax: nu
  * user-confirmed wellbeing statements, gated on live authoritative consent rows.
  */
 export async function retrieveApprovedCompanionContext(params: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any;
+  supabase: SupabaseClient<Database>;
   userId: string;
   maxMemoryItems?: number;
   maxConfirmedStatements?: number;
@@ -89,14 +90,7 @@ export async function retrieveApprovedCompanionContext(params: {
 
   // 1. Read authoritative live consent history & preferences for this user only
   const [consentsRes, prefsRes] = await Promise.all([
-    supabase
-      .from("consents")
-      .select("consent_type, granted, granted_at, seq, source, version")
-      .eq("user_id", userId)
-      .in("consent_type", ["ai_processing", "memory"])
-      .order("granted_at", { ascending: false })
-      .order("seq", { ascending: false })
-      .limit(50),
+    readCurrentConsents(supabase, userId),
     supabase
       .from("user_preferences")
       .select("remember_reflections, pause_learning")
@@ -104,11 +98,11 @@ export async function retrieveApprovedCompanionContext(params: {
       .maybeSingle(),
   ]);
 
-  if (consentsRes.error || prefsRes.error) {
+  if (prefsRes.error) {
     throw new Error("Could not verify current privacy consents before preparing context.");
   }
 
-  const resolved = resolveLatestConsents((consentsRes.data ?? []) as ConsentRowLike[]);
+  const resolved = consentsRes.state;
   const prefs = (prefsRes.data ?? null) as RawPrefsRow | null;
 
   // 2. When AI processing consent is OFF, prepare zero AI context at all
@@ -124,10 +118,7 @@ export async function retrieveApprovedCompanionContext(params: {
   }
 
   // 3. When memory consent is OFF or learning is paused, return zero memory/statement context
-  const memoryAllowed =
-    resolved.memory &&
-    prefs?.pause_learning !== true &&
-    prefs?.remember_reflections === true;
+  const memoryAllowed = resolved.memory && prefs?.pause_learning !== true;
 
   if (!memoryAllowed) {
     return {
@@ -209,6 +200,18 @@ export async function retrieveApprovedCompanionContext(params: {
       confirmedAt: row.confirmed_at as string,
     }));
 
+  // A revocation during retrieval wins; never return context based on a stale read.
+  const current = await readCurrentConsents(supabase, userId);
+  if (!current.state.aiProcessing || !current.state.memory) {
+    return {
+      status: !current.state.aiProcessing ? "ai_consent_off" : "memory_consent_off",
+      aiAllowed: current.state.aiProcessing,
+      memoryAllowed: false,
+      memoryItems: [],
+      confirmedStatements: [],
+      totalCount: 0,
+    };
+  }
   return {
     status: "ready",
     aiAllowed: true,

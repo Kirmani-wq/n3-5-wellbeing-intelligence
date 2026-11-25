@@ -1,13 +1,4 @@
-export type VerifiedRegionCode =
-  | "GLOBAL"
-  | "IN"
-  | "GB"
-  | "US"
-  | "CA"
-  | "EU"
-  | "AE"
-  | "SA"
-  | "QA";
+export type VerifiedRegionCode = "GLOBAL" | "IN" | "GB" | "US" | "CA" | "EU" | "AE" | "SA" | "QA";
 
 export interface CrisisServiceEntry {
   name: string;
@@ -15,6 +6,7 @@ export interface CrisisServiceEntry {
   availability: string;
   notes: string;
   officialSourceUrl: string;
+  kind?: "crisis" | "mental_health" | "general_health" | "emergency" | "directory";
 }
 
 export interface CrisisRegionBundle {
@@ -29,199 +21,129 @@ export interface CrisisRegionBundle {
 export const GLOBAL_HELPLINE_DIRECTORY_URL = "https://findahelpline.com/";
 
 /**
- * Central, verified crisis & mental health support registry.
- * Every country entry below has been verified against official government or
- * primary provider sources. Unlisted countries MUST fall back to GLOBAL rather
+ * Sources reviewed on 2026-11-25. Verification means source content was checked,
+ * not that a service was contacted or availability guaranteed. Unverified regional
+ * services are omitted. Unlisted countries MUST fall back to GLOBAL rather
  * than guessing from IP, timezone, or account metadata.
  */
+const directory: CrisisServiceEntry = {
+  name: "Find A Helpline — global support directory",
+  contact: "https://findahelpline.com/",
+  availability: "Availability varies by service",
+  notes: "Choose your country and language; this is a directory, not an emergency responder.",
+  officialSourceUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
+  kind: "directory",
+};
+function bundle(
+  code: VerifiedRegionCode,
+  label: string,
+  emergencyGuidance: string,
+  services: CrisisServiceEntry[],
+  verifiedAt = "2026-11-25",
+): CrisisRegionBundle {
+  return {
+    code,
+    label,
+    emergencyGuidance,
+    services,
+    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
+    verifiedAt,
+  };
+}
+const localEmergency =
+  "If you are in immediate danger, contact your local emergency services right away.";
 export const CRISIS_RESOURCE_REGISTRY: Record<VerifiedRegionCode, CrisisRegionBundle> = {
-  GLOBAL: {
-    code: "GLOBAL",
-    label: "Global / Other country",
-    emergencyGuidance:
-      "If you are in immediate physical danger, contact your local emergency services right away.",
-    services: [
+  GLOBAL: bundle("GLOBAL", "Global / Other country", localEmergency, [directory]),
+  IN: bundle("IN", "India", localEmergency, [
+    {
+      name: "Tele-MANAS — mental health counselling (not emergency dispatch)",
+      contact: "Call 14416",
+      availability: "24/7, toll-free",
+      notes:
+        "National mental health counselling and referral; not a dedicated emergency response line.",
+      kind: "mental_health",
+      officialSourceUrl: "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2321522&lang=1&reg=1",
+    },
+  ]),
+  GB: bundle(
+    "GB",
+    "United Kingdom",
+    "If your life is in immediate danger, call 999 for an ambulance or go to A&E.",
+    [
       {
-        name: "Find A Helpline (Global Verified Directory)",
-        contact: "findahelpline.com",
-        availability: "Free, confidential helplines across 176+ countries",
-        notes: "Find verified phone, text, and online crisis support in your country and language.",
-        officialSourceUrl: "https://findahelpline.com/",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  IN: {
-    code: "IN",
-    label: "India",
-    emergencyGuidance: "If you are in immediate danger, call 112 (Emergency Response Support System).",
-    services: [
-      {
-        name: "Tele-MANAS (Ministry of Health & Family Welfare)",
-        contact: "Call 14416 or 1800-891-4416",
-        availability: "24/7, free and confidential",
-        notes: "National mental health counselling available in around 20 languages.",
-        officialSourceUrl: "https://telemanas.mohfw.gov.in/",
-      },
-      {
-        name: "ERSS National Emergency Number",
-        contact: "Call 112",
-        availability: "24/7 across all Indian States and UTs",
-        notes: "Unified emergency response for police, medical, and urgent danger.",
-        officialSourceUrl: "https://www.112.gov.in/",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  GB: {
-    code: "GB",
-    label: "United Kingdom",
-    emergencyGuidance: "If your life is in immediate danger, call 999 or go to A&E.",
-    services: [
-      {
-        name: "Samaritans",
+        name: "Samaritans — emotional and crisis support",
         contact: "Call 116 123",
-        availability: "24/7, free and confidential",
-        notes: "Listening support from any phone, without credit needed.",
-        officialSourceUrl: "https://www.samaritans.org/how-we-can-help/contact-samaritan/talk-us-phone/",
+        availability: "24/7, free",
+        notes: "Confidential listening support, with safeguarding exceptions.",
+        kind: "crisis",
+        officialSourceUrl:
+          "https://www.samaritans.org/how-we-can-help/contact-samaritan/talk-us-phone/",
       },
       {
-        name: "NHS 111",
+        name: "NHS 111 — urgent health advice",
         contact: "Call 111",
         availability: "24/7",
-        notes: "Urgent mental health support and clinical guidance.",
+        notes: "General urgent health advice, not a dedicated suicide crisis line.",
+        kind: "general_health",
         officialSourceUrl:
           "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/",
       },
       {
-        name: "Shout Text Line",
+        name: "Shout — crisis text support",
         contact: 'Text "SHOUT" to 85258',
-        availability: "24/7, free and confidential",
-        notes: "Text-based crisis support if you prefer not to speak on the phone.",
+        availability: "24/7",
+        notes: "Text-based support.",
+        kind: "crisis",
         officialSourceUrl:
           "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/",
       },
     ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  US: {
-    code: "US",
-    label: "United States",
-    emergencyGuidance: "If you are in immediate danger, call 911.",
-    services: [
-      {
-        name: "988 Suicide & Crisis Lifeline (SAMHSA)",
-        contact: "Call or text 988",
-        availability: "24/7, free and confidential",
-        notes: "Trained crisis counselors available by phone or text nationwide.",
-        officialSourceUrl: "https://www.samhsa.gov/find-help/helplines",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  CA: {
-    code: "CA",
-    label: "Canada",
-    emergencyGuidance: "If you are in immediate danger, call 911.",
-    services: [
+  ),
+  US: bundle("US", "United States", "If you are in immediate danger, call 911.", [
+    {
+      name: "988 Suicide & Crisis Lifeline",
+      contact: "Call or text 988",
+      availability: "24/7, toll-free",
+      notes: "Crisis support, not emergency dispatch.",
+      kind: "crisis",
+      officialSourceUrl: "https://www.samhsa.gov/find-help/helplines",
+    },
+  ]),
+  CA: bundle(
+    "CA",
+    "Canada",
+    "If you are in immediate danger or need urgent medical support, call 911.",
+    [
       {
         name: "9-8-8: Suicide Crisis Helpline",
         contact: "Call or text 988",
-        availability: "24/7, free and bilingual (English & French)",
-        notes: "Confidential suicide prevention and crisis support across Canada.",
+        availability: "24/7, English and French",
+        notes: "Suicide crisis support, not emergency dispatch.",
+        kind: "crisis",
         officialSourceUrl:
           "https://www.canada.ca/en/public-health/services/mental-health-services/mental-health-get-help.html",
       },
     ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  EU: {
-    code: "EU",
-    label: "European Union",
-    emergencyGuidance: "If you are in immediate danger anywhere in the EU, call 112.",
-    services: [
+  ),
+  EU: bundle(
+    "EU",
+    "European Union",
+    "If you are in immediate danger anywhere in the EU, call 112.",
+    [
       {
-        name: "EU Single Emergency Number",
+        name: "EU emergency services — not a counselling line",
         contact: "Call 112",
-        availability: "24/7, free across all EU member states",
-        notes: "Connects to local ambulance, medical, and emergency services.",
-        officialSourceUrl:
-          "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/faq/index_en.htm",
-      },
-      {
-        name: "European Emotional Support Helpline",
-        contact: "Call 116 123 (where active) or check findahelpline.com",
-        availability: "Free; country availability varies across EU member states",
-        notes: "Use Find A Helpline to confirm your local country crisis number.",
-        officialSourceUrl:
-          "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/faq/index_en.htm",
+        availability: "Free across the EU",
+        notes: "Ambulance, fire or police for emergencies only.",
+        kind: "emergency",
+        officialSourceUrl: "https://digital-strategy.ec.europa.eu/en/policies/112",
       },
     ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  AE: {
-    code: "AE",
-    label: "United Arab Emirates",
-    emergencyGuidance: "If you are in immediate danger, call 999 (or local emergency services).",
-    services: [
-      {
-        name: "National Mental Support Line",
-        contact: "Call or WhatsApp 800-HOPE (8004673)",
-        availability: "8:00 AM – 8:00 PM daily (12:00 PM – 12:00 AM during Ramadan)",
-        notes: "Confidential mental support for UAE residents; use Find A Helpline or 999 outside hours.",
-        officialSourceUrl: "https://hope.hw.gov.ae/",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  SA: {
-    code: "SA",
-    label: "Saudi Arabia",
-    emergencyGuidance:
-      "If you are in immediate medical danger, call 997 (ambulance) or 911 (unified emergency where active).",
-    services: [
-      {
-        name: "Ministry of Health 937 Service Center",
-        contact: "Call 937",
-        availability: "24/7",
-        notes: "Official MoH medical consultation and health support.",
-        officialSourceUrl: "https://www.moh.gov.sa/en/937/pages/default.aspx",
-      },
-      {
-        name: "National Center for Mental Health Promotion (Qareboon)",
-        contact: "Call 920033360 or use the Qareboon app",
-        availability: "Official free psychological counseling service",
-        notes: "Supervised psychological and mental health counseling in Arabic.",
-        officialSourceUrl: "https://my.gov.sa/en/services/116567",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
-  QA: {
-    code: "QA",
-    label: "Qatar",
-    emergencyGuidance: "If you are in immediate danger, call 999.",
-    services: [
-      {
-        name: "National Mental Health Helpline (Hamad Medical Corporation)",
-        contact: "Call 16000 (select Arabic or English, press 4 for Mental Health)",
-        availability: "9:00 AM – 5:00 PM, Saturday to Thursday (free & confidential)",
-        notes: "Staffed by mental health professionals; use 999 or Find A Helpline outside hours.",
-        officialSourceUrl:
-          "https://www.hamad.qa/EN/Hospitals-and-services/HMC-Mental-Health-Service/Documents/Mental-Health-Helpline-Part3-EN.pdf",
-      },
-    ],
-    globalDirectoryUrl: GLOBAL_HELPLINE_DIRECTORY_URL,
-    verifiedAt: "2026-11-25",
-  },
+  ),
+  // No current official availability verified for these lines: directory only, no guessed hotline.
+  AE: bundle("AE", "United Arab Emirates", localEmergency, [directory], ""),
+  SA: bundle("SA", "Saudi Arabia", localEmergency, [directory], ""),
+  QA: bundle("QA", "Qatar", localEmergency, [directory], ""),
 };
 
 export const REGION_SELECTOR_OPTIONS: { code: VerifiedRegionCode; label: string }[] = [
@@ -239,7 +161,7 @@ export const REGION_SELECTOR_OPTIONS: { code: VerifiedRegionCode; label: string 
 export function normalizeRegionCode(code?: string | null): VerifiedRegionCode {
   if (!code) return "GLOBAL";
   const upper = code.trim().toUpperCase() as VerifiedRegionCode;
-  return upper in CRISIS_RESOURCE_REGISTRY ? upper : "GLOBAL";
+  return Object.hasOwn(CRISIS_RESOURCE_REGISTRY, upper) ? upper : "GLOBAL";
 }
 
 export function getCrisisResources(countryCode?: string | null): CrisisRegionBundle {
@@ -270,12 +192,12 @@ export function formatCrisisEscalationReply(
   lines.push(`• Immediate danger: ${bundle.emergencyGuidance}`);
 
   for (const service of bundle.services) {
-    lines.push(`• ${service.name}: ${service.contact} (${service.availability}).`);
+    lines.push(`• ${service.name}: ${service.contact} (${service.availability}). ${service.notes}`);
   }
 
   if (bundle.code !== "GLOBAL") {
     lines.push(
-      `• Elsewhere or additional lines: Visit ${bundle.globalDirectoryUrl} for verified free helplines worldwide.`,
+      `• Elsewhere or additional lines: Visit ${bundle.globalDirectoryUrl} for local support options and current availability.`,
     );
   }
 

@@ -11,6 +11,7 @@ import {
   INITIAL_STATEMENTS,
   generateLocalCompanionReply,
 } from "@/data/demo-data";
+import { immediateSafetyReply } from "@/lib/safety-delivery";
 import { extractFirstName } from "@/lib/greeting";
 import { WellbeingContext, type WellbeingContextValue } from "@/state/wellbeing-context";
 import { useAuth } from "@/state/auth-store";
@@ -62,8 +63,11 @@ const DEFAULT_STATE: PersistedState = {
 function DemoWellbeingProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
-  const [activeThreadId, setActiveThreadId] = useState<string>(INITIAL_COMPANION_THREADS[0]?.id ?? "thread-1");
+  const [activeThreadId, setActiveThreadId] = useState<string>(
+    INITIAL_COMPANION_THREADS[0]?.id ?? "thread-1",
+  );
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetyNotice, setSafetyNotice] = useState<string | null>(null);
   const [draftPrompt, setDraftPrompt] = useState("");
 
   useEffect(() => {
@@ -103,6 +107,7 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
       activeThreadId,
       setActiveThreadId,
       safetyOpen,
+      safetyNotice,
       setSafetyOpen,
       draftPrompt,
       setDraftPrompt,
@@ -201,7 +206,9 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
       updateInsightNote(id, note) {
         setState((prev) => ({
           ...prev,
-          insights: prev.insights.map((ins) => (ins.id === id ? { ...ins, userNote: note.trim() } : ins)),
+          insights: prev.insights.map((ins) =>
+            ins.id === id ? { ...ins, userNote: note.trim() } : ins,
+          ),
         }));
       },
 
@@ -268,7 +275,8 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
           adhdPlan: {
             id: `adhd-${Date.now()}`,
             title: title.trim(),
-            whyItFeelsHeavy: whyItFeelsHeavy.trim() || "Breaking the first wall into tiny, forgiving moves.",
+            whyItFeelsHeavy:
+              whyItFeelsHeavy.trim() || "Breaking the first wall into tiny, forgiving moves.",
             steps: steps.map((s, idx) => ({
               id: `step-${Date.now()}-${idx}`,
               text: s.text,
@@ -284,7 +292,14 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
         if (!clean) return;
         const threadId = targetThreadId ?? activeThreadId;
         const nowLabel = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        const reply = generateLocalCompanionReply(clean, state.preferences.companionStyle);
+        const immediate = immediateSafetyReply(clean, state.preferences.safetyRegion);
+        if (immediate) {
+          setSafetyNotice(immediate);
+          setSafetyOpen(true);
+        }
+        const reply = immediate
+          ? { content: immediate, observationTag: "Human support resources" }
+          : generateLocalCompanionReply(clean, state.preferences.companionStyle);
 
         setState((prev) => ({
           ...prev,
@@ -294,7 +309,12 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
                   ...thread,
                   messages: [
                     ...thread.messages,
-                    { id: `msg-u-${Date.now()}`, role: "user", content: clean, timestamp: nowLabel },
+                    {
+                      id: `msg-u-${Date.now()}`,
+                      role: "user",
+                      content: clean,
+                      timestamp: nowLabel,
+                    },
                     {
                       id: `msg-c-${Date.now() + 1}`,
                       role: "companion",
@@ -324,9 +344,21 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
           },
         ];
         if (initialPrompt && initialPrompt.trim()) {
-          const reply = generateLocalCompanionReply(initialPrompt, state.preferences.companionStyle);
+          const immediate = immediateSafetyReply(initialPrompt, state.preferences.safetyRegion);
+          if (immediate) {
+            setSafetyNotice(immediate);
+            setSafetyOpen(true);
+          }
+          const reply = immediate
+            ? { content: immediate, observationTag: "Human support resources" }
+            : generateLocalCompanionReply(initialPrompt, state.preferences.companionStyle);
           messages.push(
-            { id: `msg-u-${Date.now() + 1}`, role: "user", content: initialPrompt.trim(), timestamp: nowLabel },
+            {
+              id: `msg-u-${Date.now() + 1}`,
+              role: "user",
+              content: initialPrompt.trim(),
+              timestamp: nowLabel,
+            },
             {
               id: `msg-c-${Date.now() + 2}`,
               role: "companion",
@@ -487,7 +519,7 @@ function DemoWellbeingProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [state, activeThreadId, safetyOpen, draftPrompt],
+    [state, activeThreadId, safetyOpen, safetyNotice, draftPrompt],
   );
 
   return <WellbeingContext.Provider value={value}>{children}</WellbeingContext.Provider>;

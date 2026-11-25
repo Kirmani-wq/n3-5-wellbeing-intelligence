@@ -1,3 +1,10 @@
+import { readCurrentConsents } from "@/lib/consent-service";
+import {
+  getIsoDateInTimezone,
+  normalizeTimezone,
+  formatRelativeDateInTimezone,
+  formatClockInTimezone,
+} from "@/lib/timezone";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AdhdTaskPlan,
@@ -41,36 +48,20 @@ export const EMPTY_PREFERENCES: UserPreferences = {
   displayName: "",
   companionStyle: "Warm & Socratic",
   checkInCadence: "Once daily",
-  rememberReflections: true,
-  allowAiHypotheses: true,
+  rememberReflections: false,
+  allowAiHypotheses: false,
   pauseLearning: false,
   sensitiveTopicGuard: true,
 };
 
-export function todayIsoDate(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+export function todayIsoDate(timezone = "UTC"): string {
+  return getIsoDateInTimezone(new Date(), timezone);
 }
-
-export function formatRelativeDateLabel(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "Recent";
-  const now = new Date();
-  const sameDay =
-    parsed.getFullYear() === now.getFullYear() &&
-    parsed.getMonth() === now.getMonth() &&
-    parsed.getDate() === now.getDate();
-  if (sameDay) return "Today";
-  return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+export function formatRelativeDateLabel(iso: string, timezone = "UTC"): string {
+  return formatRelativeDateInTimezone(iso, timezone);
 }
-
-export function formatClockLabel(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+export function formatClockLabel(iso: string, timezone = "UTC"): string {
+  return formatClockInTimezone(iso, timezone);
 }
 
 const VALID_STYLES: UserPreferences["companionStyle"][] = [
@@ -85,10 +76,16 @@ const VALID_CADENCES: UserPreferences["checkInCadence"][] = [
 ];
 
 export async function fetchCloudWellbeingSnapshot(userId: string): Promise<CloudWellbeingSnapshot> {
-  const today = todayIsoDate();
+  const profileRes = await supabase
+    .from("profiles")
+    .select("display_name, timezone")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileRes.error) throw new Error("Could not load your profile timezone.");
+  const timezone = normalizeTimezone(profileRes.data?.timezone);
+  const today = todayIsoDate(timezone);
 
   const [
-    profileRes,
     prefsRes,
     statementsRes,
     insightsRes,
@@ -105,7 +102,6 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
     memoryRes,
     consentsRes,
   ] = await Promise.all([
-    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("user_preferences").select("*").eq("user_id", userId).maybeSingle(),
     supabase
       .from("wellbeing_statements")
@@ -114,7 +110,11 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
       .order("updated_at", { ascending: false }),
     supabase.from("insights").select("*").order("created_at", { ascending: false }),
     supabase.from("insight_evidence").select("*"),
-    supabase.from("habits").select("*").eq("archived", false).order("created_at", { ascending: true }),
+    supabase
+      .from("habits")
+      .select("*")
+      .eq("archived", false)
+      .order("created_at", { ascending: true }),
     supabase.from("habit_completions").select("habit_id").eq("completed_on", today),
     supabase
       .from("task_plans")
@@ -133,25 +133,27 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
       .select("*")
       .eq("dismissed", false)
       .order("created_at", { ascending: false }),
-    supabase.from("consents").select("*").order("granted_at", { ascending: false }).limit(24),
+    readCurrentConsents(supabase, userId),
   ]);
 
   const prefRow = prefsRes.data;
   const style = VALID_STYLES.includes(prefRow?.companion_style as UserPreferences["companionStyle"])
-    ? (prefRow!.companion_style as UserPreferences["companionStyle"])
+    ? (prefRow?.companion_style as UserPreferences["companionStyle"])
     : "Warm & Socratic";
   const cadence = VALID_CADENCES.includes(
     prefRow?.check_in_cadence as UserPreferences["checkInCadence"],
   )
-    ? (prefRow!.check_in_cadence as UserPreferences["checkInCadence"])
+    ? (prefRow?.check_in_cadence as UserPreferences["checkInCadence"])
     : "Once daily";
 
   const preferences: UserPreferences = {
     displayName: profileRes.data?.display_name ?? "",
+    timezone,
+    safetyRegion: prefRow?.safety_region ?? "GLOBAL",
     companionStyle: style,
     checkInCadence: cadence,
-    rememberReflections: prefRow?.remember_reflections ?? true,
-    allowAiHypotheses: prefRow?.allow_ai_hypotheses ?? true,
+    rememberReflections: consentsRes.state.memory,
+    allowAiHypotheses: consentsRes.state.insights,
     pauseLearning: prefRow?.pause_learning ?? false,
     sensitiveTopicGuard: prefRow?.sensitive_topic_guard ?? true,
   };
@@ -162,7 +164,7 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
     text: row.text,
     source: row.provenance === "user_confirmed" ? "confirmed" : "hypothesis",
     provenance: row.provenance_label,
-    updatedAt: formatRelativeDateLabel(row.updated_at),
+    updatedAt: formatRelativeDateLabel(row.updated_at, timezone),
   }));
 
   const evidenceByInsight = new Map<string, string[]>();
@@ -223,8 +225,8 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
 
   const checkIns: DailyCheckIn[] = (checkInsRes.data ?? []).map((row) => ({
     id: row.id,
-    dateLabel: formatRelativeDateLabel(row.logged_at),
-    isoDate: row.logged_at.slice(0, 10),
+    dateLabel: formatRelativeDateLabel(row.logged_at, timezone),
+    isoDate: getIsoDateInTimezone(row.logged_at, timezone),
     moodLabel: row.mood_label,
     moodLevel: row.mood_level,
     energyLevel: row.energy_level,
@@ -238,7 +240,7 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
       id: m.id,
       role: m.role === "user" ? "user" : "companion",
       content: m.content,
-      timestamp: formatClockLabel(m.created_at),
+      timestamp: formatClockLabel(m.created_at, timezone),
       savedToWellbeing: m.saved_to_wellbeing,
     };
     if (m.observation_tag) msg.observationTag = m.observation_tag;
@@ -249,7 +251,7 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
   const threads: CompanionThread[] = (threadsRes.data ?? []).map((t) => ({
     id: t.id,
     title: t.title,
-    dateLabel: formatRelativeDateLabel(t.updated_at),
+    dateLabel: formatRelativeDateLabel(t.updated_at, timezone),
     topicTag: t.topic_tag,
     messages: msgsByThread.get(t.id) ?? [],
   }));
@@ -268,7 +270,7 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
     context: r.context,
     helpfulness: r.helpfulness,
     note: r.note,
-    loggedAt: formatRelativeDateLabel(r.logged_at),
+    loggedAt: formatRelativeDateLabel(r.logged_at, timezone),
   }));
 
   const memoryItems: MemoryItem[] = (memoryRes.data ?? []).map((m) => ({
@@ -281,12 +283,15 @@ export async function fetchCloudWellbeingSnapshot(userId: string): Promise<Cloud
     createdAt: m.created_at,
   }));
 
-  const consents: ConsentRecord[] = (consentsRes.data ?? []).map((c) => ({
+  const consents: ConsentRecord[] = consentsRes.rows.map((c) => ({
     id: c.id,
     consentType: c.consent_type,
     granted: c.granted,
     version: c.version,
     grantedAt: c.granted_at,
+    seq: c.seq,
+    source: c.source,
+    reason: c.reason,
   }));
 
   return {

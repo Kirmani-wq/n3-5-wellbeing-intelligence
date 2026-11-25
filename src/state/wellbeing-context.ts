@@ -35,6 +35,7 @@ export interface WellbeingContextValue {
   activeThreadId: string;
   setActiveThreadId: (id: string) => void;
   safetyOpen: boolean;
+  safetyNotice?: string | null;
   setSafetyOpen: (open: boolean) => void;
   draftPrompt: string;
   setDraftPrompt: (prompt: string) => void;
@@ -87,8 +88,7 @@ export interface WellbeingContextValue {
 
 // Keep a stable context identity across Vite HMR reloads so mounted providers and consumers never split.
 const hotContext = import.meta.hot?.data?.["wellbeingContext"] as
-  | Context<WellbeingContextValue | null>
-  | undefined;
+  Context<WellbeingContextValue | null> | undefined;
 
 export const WellbeingContext: Context<WellbeingContextValue | null> =
   hotContext ?? createContext<WellbeingContextValue | null>(null);

@@ -137,6 +137,8 @@ export interface InterventionReflection {
 
 export interface UserPreferences {
   displayName: string;
+  timezone?: string;
+  safetyRegion?: string;
   companionStyle: "Warm & Socratic" | "Concise & Practical" | "Gentle & Grounding";
   checkInCadence: "Morning & evening" | "Once daily" | "Only when I open N3:5";
   rememberReflections: boolean;
@@ -161,4 +163,7 @@ export interface ConsentRecord {
   granted: boolean;
   version: string;
   grantedAt: string;
+  seq?: number;
+  source?: string;
+  reason?: string | null;
 }

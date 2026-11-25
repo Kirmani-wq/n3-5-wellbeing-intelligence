@@ -22,6 +22,20 @@
       "when": 1795639252541,
       "tag": "0002_n35_p0_p1_consent_timezone_isolation_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795642282555,
+      "tag": "0003_n35_p0_consent_action_stamps",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795642763993,
+      "tag": "0004_n35_p0_consent_preference_mirrors",
+      "breakpoints": true
     }
   ]
 }

@@ -29,9 +29,7 @@ export function isValidIanaTimezone(value: unknown): value is string {
   if (trimmed !== "UTC" && !IANA_SHAPE_REGEX.test(trimmed)) return false;
 
   const supported = getSupportedIanaSet();
-  if (supported) {
-    return supported.has(trimmed);
-  }
+  if (supported?.has(trimmed)) return true;
 
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: trimmed });

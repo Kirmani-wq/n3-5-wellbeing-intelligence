@@ -7,6 +7,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/state/auth-store";
 import { N35Mark } from "@/components/layout/N35Mark";
 import { Button } from "@/components/ui/button";
+import { detectBrowserTimezone } from "@/lib/timezone";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -85,6 +86,7 @@ function AuthPage() {
             emailRedirectTo: window.location.origin,
             data: {
               display_name: displayName.trim(),
+              timezone: detectBrowserTimezone(),
             },
           },
         });

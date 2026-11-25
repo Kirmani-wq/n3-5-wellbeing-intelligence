@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { immediateSafetyReply } from "@/lib/safety-delivery";
 import { companionTurnFn } from "@/lib/companion.functions";
 import {
   EMPTY_ADHD_PLAN,
@@ -42,6 +43,7 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
   const runCompanionTurn = useServerFn(companionTurnFn);
   const [activeThreadId, setActiveThreadId] = useState("");
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetyNotice, setSafetyNotice] = useState<string | null>(null);
   const [draftPrompt, setDraftPrompt] = useState("");
 
   const queryKey = useMemo(() => ["n35-wellbeing", userId] as const, [userId]);
@@ -92,6 +94,7 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
       activeThreadId,
       setActiveThreadId,
       safetyOpen,
+      safetyNotice,
       setSafetyOpen,
       draftPrompt,
       setDraftPrompt,
@@ -181,7 +184,11 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
           });
       },
 
-      updateInsightStatus(id: string, status: "active" | "confirmed" | "dismissed", reason?: string) {
+      updateInsightStatus(
+        id: string,
+        status: "active" | "confirmed" | "dismissed",
+        reason?: string,
+      ) {
         const payload: { status: "active" | "confirmed" | "dismissed"; dismiss_reason?: string } = {
           status,
         };
@@ -215,11 +222,14 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
           ...prev,
           habits: prev.habits.map((h) => (h.id === id ? { ...h, completed: nextDone } : h)),
         }));
-        const today = todayIsoDate();
+        const today = todayIsoDate(snapshot.preferences.timezone);
         if (nextDone) {
           void supabase
             .from("habit_completions")
-            .upsert({ user_id: userId, habit_id: id, completed_on: today }, { onConflict: "habit_id,completed_on" })
+            .upsert(
+              { user_id: userId, habit_id: id, completed_on: today },
+              { onConflict: "habit_id,completed_on" },
+            )
             .then(({ error }) => {
               if (error) toast.error("Could not update habit.");
               invalidate();
@@ -327,7 +337,11 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
         })();
       },
 
-      setAdhdTask(title: string, whyItFeelsHeavy: string, steps: { text: string; minutes: number }[]) {
+      setAdhdTask(
+        title: string,
+        whyItFeelsHeavy: string,
+        steps: { text: string; minutes: number }[],
+      ) {
         const cleanTitle = title.trim();
         if (!cleanTitle) return;
         void (async () => {
@@ -337,7 +351,8 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
             .insert({
               user_id: userId,
               title: cleanTitle,
-              why_heavy: whyItFeelsHeavy.trim() || "Breaking the first wall into tiny, forgiving moves.",
+              why_heavy:
+                whyItFeelsHeavy.trim() || "Breaking the first wall into tiny, forgiving moves.",
               is_active: true,
             })
             .select("id")
@@ -365,12 +380,19 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
         const clean = content.trim();
         if (!clean) return;
         const threadId = targetThreadId ?? activeThreadId;
+        const immediate = immediateSafetyReply(clean, snapshot.preferences.safetyRegion);
+        if (immediate) {
+          setSafetyNotice(immediate);
+          setSafetyOpen(true);
+        }
         void runCompanionTurn({
           data: threadId ? { threadId, content: clean } : { content: clean },
         })
           .then((res) => {
-            setActiveThreadId(res.threadId);
+            if (res.threadId) setActiveThreadId(res.threadId);
             if (res.safetyTriggered) {
+              setSafetyNotice(res.assistantMessage.content);
+              setSafetyOpen(true);
               toast("Human support resources have been shared in your conversation.");
             }
             invalidate();
@@ -383,9 +405,18 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
       createCompanionThread(initialPrompt?: string) {
         const cleanPrompt = initialPrompt?.trim();
         if (cleanPrompt) {
+          const immediate = immediateSafetyReply(cleanPrompt, snapshot.preferences.safetyRegion);
+          if (immediate) {
+            setSafetyNotice(immediate);
+            setSafetyOpen(true);
+          }
           void runCompanionTurn({ data: { content: cleanPrompt } })
             .then((res) => {
-              setActiveThreadId(res.threadId);
+              if (res.threadId) setActiveThreadId(res.threadId);
+              if (res.safetyTriggered) {
+                setSafetyNotice(res.assistantMessage.content);
+                setSafetyOpen(true);
+              }
               invalidate();
             })
             .catch((err) => {
@@ -433,7 +464,10 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
         const excerpt = msg.content.length > 165 ? `${msg.content.slice(0, 162)}…` : msg.content;
         const now = new Date().toISOString();
         void Promise.all([
-          supabase.from("companion_messages").update({ saved_to_wellbeing: true }).eq("id", messageId),
+          supabase
+            .from("companion_messages")
+            .update({ saved_to_wellbeing: true })
+            .eq("id", messageId),
           supabase.from("wellbeing_statements").insert({
             user_id: userId,
             dimension_id: dimensionId,
@@ -510,7 +544,12 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
       updatePreferences(patch: Partial<UserPreferences>) {
         patchCache((prev) => ({
           ...prev,
-          preferences: { ...prev.preferences, ...patch },
+          preferences: {
+            ...prev.preferences,
+            ...patch,
+            rememberReflections: prev.preferences.rememberReflections,
+            allowAiHypotheses: prev.preferences.allowAiHypotheses,
+          },
         }));
         void (async () => {
           if (patch.displayName !== undefined) {
@@ -520,12 +559,10 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
           }
 
           const prefPatch: Record<string, unknown> = { user_id: userId };
-          if (patch.companionStyle !== undefined) prefPatch["companion_style"] = patch.companionStyle;
-          if (patch.checkInCadence !== undefined) prefPatch["check_in_cadence"] = patch.checkInCadence;
-          if (patch.rememberReflections !== undefined)
-            prefPatch["remember_reflections"] = patch.rememberReflections;
-          if (patch.allowAiHypotheses !== undefined)
-            prefPatch["allow_ai_hypotheses"] = patch.allowAiHypotheses;
+          if (patch.companionStyle !== undefined)
+            prefPatch["companion_style"] = patch.companionStyle;
+          if (patch.checkInCadence !== undefined)
+            prefPatch["check_in_cadence"] = patch.checkInCadence;
           if (patch.pauseLearning !== undefined) prefPatch["pause_learning"] = patch.pauseLearning;
           if (patch.sensitiveTopicGuard !== undefined)
             prefPatch["sensitive_topic_guard"] = patch.sensitiveTopicGuard;
@@ -536,42 +573,6 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
               .upsert(prefPatch as never, { onConflict: "user_id" });
           }
 
-          // Record append-only consent audit trail when consent toggles change
-          const consentRows: {
-            user_id: string;
-            consent_type: "memory" | "ai_processing" | "insights";
-            granted: boolean;
-            revoked_at: string | null;
-          }[] = [];
-          const now = new Date().toISOString();
-          if (patch.rememberReflections !== undefined) {
-            consentRows.push({
-              user_id: userId,
-              consent_type: "memory",
-              granted: patch.rememberReflections,
-              revoked_at: patch.rememberReflections ? null : now,
-            });
-          }
-          if (patch.allowAiHypotheses !== undefined) {
-            consentRows.push({
-              user_id: userId,
-              consent_type: "insights",
-              granted: patch.allowAiHypotheses,
-              revoked_at: patch.allowAiHypotheses ? null : now,
-            });
-          }
-          if (patch.pauseLearning !== undefined) {
-            const granted = !patch.pauseLearning;
-            consentRows.push({
-              user_id: userId,
-              consent_type: "ai_processing",
-              granted,
-              revoked_at: granted ? null : now,
-            });
-          }
-          if (consentRows.length > 0) {
-            await supabase.from("consents").insert(consentRows);
-          }
           invalidate();
         })();
       },
@@ -636,6 +637,17 @@ export function useCloudWellbeing(userId: string): WellbeingContextValue {
         // Never touches real account data — Demo reset only applies in Demo mode.
       },
     }),
-    [snapshot, isLoading, activeThreadId, safetyOpen, draftPrompt, userId, invalidate, patchCache, runCompanionTurn],
+    [
+      snapshot,
+      isLoading,
+      activeThreadId,
+      safetyOpen,
+      safetyNotice,
+      draftPrompt,
+      userId,
+      invalidate,
+      patchCache,
+      runCompanionTurn,
+    ],
   );
 }

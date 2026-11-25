@@ -36,8 +36,10 @@ describe("N3:5 server-side safety boundaries", () => {
   });
 
   it("includes human support resources in crisis escalation copy", () => {
-    expect(CRISIS_ESCALATION_REPLY).toContain("116 123");
-    expect(CRISIS_ESCALATION_REPLY).toContain("988");
+    expect(CRISIS_ESCALATION_REPLY).toContain("https://findahelpline.com/");
+    expect(CRISIS_ESCALATION_REPLY).toContain("local emergency services");
+    expect(CRISIS_ESCALATION_REPLY).not.toContain("116 123");
+    expect(CRISIS_ESCALATION_REPLY).not.toContain("988");
     expect(CRISIS_ESCALATION_REPLY).toContain("not a crisis service");
   });
 

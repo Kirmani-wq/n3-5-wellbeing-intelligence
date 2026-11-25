@@ -34,6 +34,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { UserPreferences } from "@/types/wellbeing";
+import { CloudConsentControls } from "@/components/settings/CloudConsentControls";
+import { CloudTimezoneControl } from "@/components/settings/CloudTimezoneControl";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -213,51 +215,48 @@ function SettingsPage() {
             </p>
 
             <div className="mt-5 divide-y divide-border/70">
-              <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0">
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    Remember confirmed profile notes
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Lets AI Companion hold context you have explicitly approved.
-                  </p>
-                </div>
-                <Switch
-                  checked={preferences.rememberReflections}
-                  onCheckedChange={(checked) => {
-                    updatePreferences({ rememberReflections: checked });
-                    toast.success(
-                      mode === "cloud"
-                        ? "Memory consent updated"
-                        : "Memory preference updated locally",
-                    );
-                  }}
-                  aria-label="Remember confirmed profile notes"
-                />
-              </div>
+              {mode === "cloud" && user && <CloudConsentControls userId={user.id} />}
+              {mode === "demo" && (
+                <>
+                  <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        Remember confirmed profile notes
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Lets AI Companion hold context you have explicitly approved.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={preferences.rememberReflections}
+                      onCheckedChange={(checked) => {
+                        updatePreferences({ rememberReflections: checked });
+                        toast.success("Memory preference updated locally");
+                      }}
+                      aria-label="Remember confirmed profile notes"
+                    />
+                  </div>
 
-              <div className="flex items-center justify-between gap-4 py-3.5">
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    Allow tentative AI hypotheses
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Surface clearly labelled patterns for you to confirm, refine, or dismiss.
-                  </p>
-                </div>
-                <Switch
-                  checked={preferences.allowAiHypotheses}
-                  onCheckedChange={(checked) => {
-                    updatePreferences({ allowAiHypotheses: checked });
-                    toast.success(
-                      mode === "cloud"
-                        ? "Insights consent updated"
-                        : "Hypothesis preference updated locally",
-                    );
-                  }}
-                  aria-label="Allow tentative AI hypotheses"
-                />
-              </div>
+                  <div className="flex items-center justify-between gap-4 py-3.5">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        Allow tentative AI hypotheses
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Surface clearly labelled patterns for you to confirm, refine, or dismiss.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={preferences.allowAiHypotheses}
+                      onCheckedChange={(checked) => {
+                        updatePreferences({ allowAiHypotheses: checked });
+                        toast.success("Hypothesis preference updated locally");
+                      }}
+                      aria-label="Allow tentative AI hypotheses"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="flex items-center justify-between gap-4 py-3.5">
                 <div>
@@ -295,9 +294,7 @@ function SettingsPage() {
                 </div>
                 <Switch
                   checked={preferences.sensitiveTopicGuard}
-                  onCheckedChange={(checked) =>
-                    updatePreferences({ sensitiveTopicGuard: checked })
-                  }
+                  onCheckedChange={(checked) => updatePreferences({ sensitiveTopicGuard: checked })}
                   aria-label="Crisis-aware safety signposting"
                 />
               </div>
@@ -404,7 +401,9 @@ function SettingsPage() {
                       key={item.id}
                       className="flex items-start justify-between gap-3 rounded-2xl border border-border/80 bg-surface-tinted/50 px-3.5 py-2.5"
                     >
-                      <span className="text-xs leading-relaxed text-foreground">{item.content}</span>
+                      <span className="text-xs leading-relaxed text-foreground">
+                        {item.content}
+                      </span>
                       <button
                         type="button"
                         aria-label="Remove memory"
@@ -434,6 +433,9 @@ function SettingsPage() {
             </h2>
 
             <div className="mt-5 space-y-5">
+              {mode === "cloud" && user && (
+                <CloudTimezoneControl userId={user.id} timezone={preferences.timezone ?? "UTC"} />
+              )}
               <div>
                 <label
                   htmlFor="display-name"
@@ -469,25 +471,25 @@ function SettingsPage() {
               <div>
                 <p className="text-xs font-medium text-foreground/85">AI Companion tone</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(
-                    ["Warm & Socratic", "Concise & Practical", "Gentle & Grounding"] as const
-                  ).map((style) => (
-                    <button
-                      key={style}
-                      type="button"
-                      onClick={() => {
-                        updatePreferences({ companionStyle: style });
-                        toast.success(`Companion style set to ${style}`);
-                      }}
-                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                        preferences.companionStyle === style
-                          ? "border-primary/35 bg-primary-soft text-primary-soft-foreground"
-                          : "border-border bg-card text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {style}
-                    </button>
-                  ))}
+                  {(["Warm & Socratic", "Concise & Practical", "Gentle & Grounding"] as const).map(
+                    (style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        onClick={() => {
+                          updatePreferences({ companionStyle: style });
+                          toast.success(`Companion style set to ${style}`);
+                        }}
+                        className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                          preferences.companionStyle === style
+                            ? "border-primary/35 bg-primary-soft text-primary-soft-foreground"
+                            : "border-border bg-card text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {style}
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
 
@@ -495,7 +497,11 @@ function SettingsPage() {
                 <p className="text-xs font-medium text-foreground/85">Check-in cadence</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(
-                    ["Morning & evening", "Once daily", "Only when I open N3:5"] as UserPreferences["checkInCadence"][]
+                    [
+                      "Morning & evening",
+                      "Once daily",
+                      "Only when I open N3:5",
+                    ] as UserPreferences["checkInCadence"][]
                   ).map((cadence) => (
                     <button
                       key={cadence}
@@ -758,7 +764,9 @@ function SettingsPage() {
         <DialogContent className="max-w-md rounded-3xl border-border bg-card p-6">
           <DialogHeader>
             <DialogTitle className="font-editorial text-xl font-medium">
-              {mode === "cloud" ? "Permanently delete your account?" : "Clear local prototype data?"}
+              {mode === "cloud"
+                ? "Permanently delete your account?"
+                : "Clear local prototype data?"}
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
               {mode === "cloud"

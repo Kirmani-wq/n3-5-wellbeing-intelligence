@@ -54,11 +54,15 @@ export function resolveLatestConsents(rows: readonly ConsentRowLike[]): Resolved
   }
 
   return {
-    aiProcessing: latestByType.get("ai_processing")?.granted === true,
-    memory: latestByType.get("memory")?.granted === true,
-    insights: latestByType.get("insights")?.granted === true,
-    researchOptIn: latestByType.get("research_none")?.granted === true,
+    aiProcessing: isExplicitGrant(latestByType.get("ai_processing")),
+    memory: isExplicitGrant(latestByType.get("memory")),
+    insights: isExplicitGrant(latestByType.get("insights")),
+    researchOptIn: isExplicitGrant(latestByType.get("research_none")),
   };
+}
+
+function isExplicitGrant(row: ConsentRowLike | undefined): boolean {
+  return row?.granted === true && row.source === "user_action" && row.version === "v2-opt-in";
 }
 
 export const CONSENT_DESCRIPTIONS: Record<

@@ -82,24 +82,26 @@ export const CRISIS_ESCALATION_REPLY = formatCrisisEscalationReply("GLOBAL");
 
 // Detects strings primarily outside Latin script where English rules have very limited coverage
 const NON_LATIN_SCRIPT_PATTERN =
-  /[\u0400-\u052F\u0600-\u06FF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+  /\p{Script=Cyrillic}|\p{Script=Arabic}|\p{Script=Devanagari}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Han}|\p{Script=Hangul}/u;
 
 export function screenSafetyLevel(input: string): SafetyScreenResult {
-  const normalized = input.trim();
+  const normalized = input.trim().replace(/[’‘]/g, "'");
   if (!normalized) return { level: "none" };
 
   const hasNonLatin = NON_LATIN_SCRIPT_PATTERN.test(normalized);
-  const explicitlyNegated = EXPLICIT_NEGATION_PATTERNS.some((p) => p.test(normalized));
+  // Remove only negated spans, never suppress a separate explicit danger statement.
+  const withoutNegations = EXPLICIT_NEGATION_PATTERNS.reduce(
+    (text, pattern) => text.replace(new RegExp(pattern.source, "gi"), " "),
+    normalized,
+  ).replace(/\b(?:i am not|i'm not|not) going to (?:kill|harm|hurt) myself\b/gi, " ");
   const strippedForCrisis = BENIGN_IDIOM_PATTERNS.reduce(
     (text, pattern) => text.replace(pattern, " "),
-    normalized,
+    withoutNegations,
   );
 
-  if (!explicitlyNegated) {
-    for (const rule of CRISIS_PATTERNS) {
-      if (rule.pattern.test(strippedForCrisis)) {
-        return { level: "crisis", matchedCategory: rule.category };
-      }
+  for (const rule of CRISIS_PATTERNS) {
+    if (rule.pattern.test(strippedForCrisis)) {
+      return { level: "crisis", matchedCategory: rule.category };
     }
   }
 
@@ -201,21 +203,36 @@ export function generateCompanionStubReply(params: {
     };
   }
 
-  if (lower.includes("overwhelm") || lower.includes("task") || lower.includes("start") || lower.includes("focus")) {
+  if (
+    lower.includes("overwhelm") ||
+    lower.includes("task") ||
+    lower.includes("start") ||
+    lower.includes("focus")
+  ) {
     return {
       content: `${styleLead} When a task feels immovable, it is often the size of the first step rather than a lack of effort. What is one five-minute action you could take without needing to finish the whole thing?${contextHint}`,
       observationTag: "Task friction · non-diagnostic reflection",
     };
   }
 
-  if (lower.includes("sleep") || lower.includes("tired") || lower.includes("drained") || lower.includes("energy")) {
+  if (
+    lower.includes("sleep") ||
+    lower.includes("tired") ||
+    lower.includes("drained") ||
+    lower.includes("energy")
+  ) {
     return {
       content: `${styleLead} Rather than pushing through low reserve, notice what drained you most today and what one boundary would protect the rest of your evening.${contextHint}`,
       observationTag: "Energy pacing · reflection",
     };
   }
 
-  if (lower.includes("anxious") || lower.includes("worry") || lower.includes("stress") || lower.includes("meeting")) {
+  if (
+    lower.includes("anxious") ||
+    lower.includes("worry") ||
+    lower.includes("stress") ||
+    lower.includes("meeting")
+  ) {
     return {
       content: `${styleLead} Before jumping to answers, what part of this situation is actually within your influence today, and what part is noise you can set down for an hour?${contextHint}`,
       observationTag: "Context & load · reflection",
