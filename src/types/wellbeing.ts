@@ -144,3 +144,21 @@ export interface UserPreferences {
   pauseLearning: boolean;
   sensitiveTopicGuard: boolean;
 }
+
+export interface MemoryItem {
+  id: string;
+  content: string;
+  dimensionId: DimensionId | null;
+  origin: "user_saved" | "ai_suggested";
+  approved: boolean;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
+export interface ConsentRecord {
+  id: string;
+  consentType: "memory" | "ai_processing" | "insights" | "research_none";
+  granted: boolean;
+  version: string;
+  grantedAt: string;
+}

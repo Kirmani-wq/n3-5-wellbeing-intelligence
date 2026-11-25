@@ -31,6 +31,6 @@ use the editor.
 
 ## Project Architecture Rules
 
-- **Frontend-first local prototype:** Keep all N3:5 flows backed by local demo state (`src/state/wellbeing-store.tsx`, hydrated client-side in `useEffect`) with no auth, database, or live AI API calls until the visual system and screens are approved.
+- **Dual-mode B2C backend architecture:** Keep `useWellbeing()` as the shared seam over two implementations: explicit local demo mode when signed out (`localStorage`, never auto-migrated) and Lovable Cloud PostgreSQL + RLS + `createServerFn` when signed in, with live AI model calls held until explicitly approved.
 - **B2C-first extensibility:** Keep personal wellbeing routes and state strictly private and B2C-scoped so any future B2B organisation offering lives as a separate module with zero access to private conversations.
 - **Semantic provenance tokens:** Use `src/styles.css` OKLCH tokens and badge variants (`confirmed` vs. `hypothesis` vs. `demo`) to visually separate confirmed user statements, AI hypotheses, and prototype-only demo content.

@@ -7,6 +7,8 @@ import {
   Heart,
   HeartHandshake,
   Home,
+  LogIn,
+  LogOut,
   Menu,
   MessageCircle,
   Settings,
@@ -17,6 +19,7 @@ import { N35Mark } from "./N35Mark";
 import { SafetyDialog } from "./SafetyDialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useAuth } from "@/state/auth-store";
 import { useWellbeing } from "@/state/wellbeing-store";
 
 const NAV_ITEMS = [
@@ -65,8 +68,18 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { user, signOut } = useAuth();
   const { setSafetyOpen } = useWellbeing();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  if (pathname === "/auth" || pathname === "/reset-password") {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        {children}
+        <SafetyDialog />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -113,6 +126,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               <HeartHandshake className="h-3.5 w-3.5 text-primary" />
               Safety & human support
             </Button>
+
+            {user ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void signOut()}
+                className="w-full justify-start gap-2 rounded-xl text-xs text-muted-foreground hover:text-foreground"
+              >
+                <LogOut className="h-3.5 w-3.5 text-primary" />
+                Sign out
+              </Button>
+            ) : (
+              <Link
+                to="/auth"
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-surface-tinted"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in / Create account
+              </Link>
+            )}
           </div>
         </aside>
 
@@ -176,6 +209,29 @@ export function AppShell({ children }: { children: ReactNode }) {
               <HeartHandshake className="h-4 w-4 text-primary" />
               Safety & boundaries
             </Button>
+            {user ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  void signOut();
+                }}
+              >
+                <LogOut className="h-4 w-4 text-primary" />
+                Sign out
+              </Button>
+            ) : (
+              <Link
+                to="/auth"
+                onClick={() => setDrawerOpen(false)}
+                className="flex w-full items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-medium text-primary"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign in / Create account
+              </Link>
+            )}
           </div>
         </SheetContent>
       </Sheet>

@@ -253,11 +253,15 @@ function MyWellbeingPage() {
                   </h2>
                 </div>
                 <p className="mt-4 text-sm leading-relaxed text-foreground/90">
-                  {insights[0]?.title}.
+                  {insights[0]
+                    ? `${insights[0].title}.`
+                    : "No insights yet — add a few statements across your eight dimensions or log check-ins to surface gentle observations."}
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {insights[0]?.nonCausalNote}
-                </p>
+                {insights[0]?.nonCausalNote && (
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {insights[0].nonCausalNote}
+                  </p>
+                )}
               </div>
               <div className="mt-5">
                 <Link

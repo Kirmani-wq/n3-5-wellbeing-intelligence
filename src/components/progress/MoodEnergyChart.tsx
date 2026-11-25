@@ -40,6 +40,18 @@ export function MoodEnergyChart({
 }) {
   const [activeIdx, setActiveIdx] = useState<number>(Math.max(0, data.length - 1));
 
+  if (data.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface-tinted/50 px-6 py-10 text-center">
+        <p className="text-sm font-medium text-foreground">No check-ins recorded yet</p>
+        <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+          Log a gentle mood and energy check-in on Home to see your personal rhythm take shape over
+          time.
+        </p>
+      </div>
+    );
+  }
+
   const width = narrow ? 360 : 760;
   const height = narrow ? 195 : compact ? 210 : 250;
   const padLeft = narrow ? 56 : 56;

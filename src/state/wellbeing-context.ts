@@ -2,11 +2,13 @@ import { createContext, type Context } from "react";
 import type {
   AdhdTaskPlan,
   CompanionThread,
+  ConsentRecord,
   DailyCheckIn,
   DailyHabit,
   DimensionId,
   EnergyPace,
   InterventionReflection,
+  MemoryItem,
   MoodLabel,
   ProgressGoal,
   RoutinePeriod,
@@ -16,6 +18,8 @@ import type {
 } from "@/types/wellbeing";
 
 export interface WellbeingContextValue {
+  mode: "demo" | "cloud";
+  isLoadingCloud: boolean;
   statements: WellbeingStatement[];
   insights: WellbeingInsight[];
   habits: DailyHabit[];
@@ -26,6 +30,8 @@ export interface WellbeingContextValue {
   goals: ProgressGoal[];
   reflections: InterventionReflection[];
   preferences: UserPreferences;
+  memoryItems: MemoryItem[];
+  consents: ConsentRecord[];
   activeThreadId: string;
   setActiveThreadId: (id: string) => void;
   safetyOpen: boolean;
@@ -64,6 +70,7 @@ export interface WellbeingContextValue {
   clearCompanionHistory: () => void;
   saveMessageToWellbeing: (threadId: string, messageId: string, dimensionId: DimensionId) => void;
   updateGoalStatus: (id: string, status: ProgressGoal["status"]) => void;
+  addGoal: (title: string, horizon: string, reflection: string) => void;
   addInterventionReflection: (
     practice: string,
     context: string,
@@ -71,6 +78,9 @@ export interface WellbeingContextValue {
     note: string,
   ) => void;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
+  addMemoryItem: (content: string, dimensionId?: DimensionId | null) => void;
+  approveMemoryItem: (id: string) => void;
+  dismissMemoryItem: (id: string) => void;
   clearAiHypotheses: () => void;
   resetDemoState: () => void;
 }

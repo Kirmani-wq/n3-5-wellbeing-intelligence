@@ -13,6 +13,8 @@ import {
 } from "@/data/demo-data";
 import { extractFirstName } from "@/lib/greeting";
 import { WellbeingContext, type WellbeingContextValue } from "@/state/wellbeing-context";
+import { useAuth } from "@/state/auth-store";
+import { useCloudWellbeing } from "@/state/use-cloud-wellbeing";
 import type {
   AdhdTaskPlan,
   CompanionThread,
@@ -57,7 +59,7 @@ const DEFAULT_STATE: PersistedState = {
   preferences: INITIAL_PREFERENCES,
 };
 
-export function WellbeingProvider({ children }: { children: ReactNode }) {
+function DemoWellbeingProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [activeThreadId, setActiveThreadId] = useState<string>(INITIAL_COMPANION_THREADS[0]?.id ?? "thread-1");
@@ -93,7 +95,11 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WellbeingContextValue>(
     () => ({
+      mode: "demo",
+      isLoadingCloud: false,
       ...state,
+      memoryItems: [],
+      consents: [],
       activeThreadId,
       setActiveThreadId,
       safetyOpen,
@@ -409,6 +415,24 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
         }));
       },
 
+      addGoal(title, horizon, reflection) {
+        const clean = title.trim();
+        if (!clean) return;
+        setState((prev) => ({
+          ...prev,
+          goals: [
+            {
+              id: `goal-${Date.now()}`,
+              title: clean,
+              horizon: horizon.trim() || "Ongoing",
+              status: "In rhythm",
+              reflection: reflection.trim(),
+            },
+            ...prev.goals,
+          ],
+        }));
+      },
+
       addInterventionReflection(practice, context, helpfulness, note) {
         if (!practice.trim() || !note.trim()) return;
         setState((prev) => ({
@@ -434,6 +458,18 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
         }));
       },
 
+      addMemoryItem() {
+        // Available when signed in to a private account
+      },
+
+      approveMemoryItem() {
+        // Available when signed in to a private account
+      },
+
+      dismissMemoryItem() {
+        // Available when signed in to a private account
+      },
+
       clearAiHypotheses() {
         setState((prev) => ({
           ...prev,
@@ -455,6 +491,19 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
   );
 
   return <WellbeingContext.Provider value={value}>{children}</WellbeingContext.Provider>;
+}
+
+function CloudWellbeingProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const value = useCloudWellbeing(userId);
+  return <WellbeingContext.Provider value={value}>{children}</WellbeingContext.Provider>;
+}
+
+export function WellbeingProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (user) {
+    return <CloudWellbeingProvider userId={user.id}>{children}</CloudWellbeingProvider>;
+  }
+  return <DemoWellbeingProvider>{children}</DemoWellbeingProvider>;
 }
 
 export function useWellbeing() {

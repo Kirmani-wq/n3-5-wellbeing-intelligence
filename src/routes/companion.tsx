@@ -51,6 +51,7 @@ const COMPANION_QUICK_CHIPS = [
 function CompanionPage() {
   const navigate = useNavigate();
   const {
+    mode,
     threads,
     activeThreadId,
     setActiveThreadId,
@@ -161,7 +162,11 @@ function CompanionPage() {
                 type="button"
                 onClick={() => {
                   clearCompanionHistory();
-                  toast("Conversation history cleared locally");
+                  toast(
+                    mode === "cloud"
+                      ? "Conversation history deleted from your account"
+                      : "Conversation history cleared locally",
+                  );
                 }}
                 className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-destructive/8 hover:text-destructive"
               >
@@ -180,8 +185,9 @@ function CompanionPage() {
                   Boundaries &amp; human support
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  N3:5 offers reflective questions, not clinical diagnosis or emergency care.
-                  Local demo replies only — no AI API connected.
+                  {mode === "cloud"
+                    ? "N3:5 offers reflective questions, not clinical diagnosis or emergency care. Server-side safety & stub active — no live AI model connected yet."
+                    : "N3:5 offers reflective questions, not clinical diagnosis or emergency care. Local demo replies only — no AI API connected."}
                 </p>
                 <Button
                   size="sm"

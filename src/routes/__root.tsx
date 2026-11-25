@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AuthProvider } from "@/state/auth-store";
 import { WellbeingProvider } from "@/state/wellbeing-store";
 import { AppShell } from "@/components/layout/AppShell";
 import { Toaster } from "@/components/ui/sonner";
@@ -139,12 +140,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <WellbeingProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-        <Toaster position="bottom-right" />
-      </WellbeingProvider>
+      <AuthProvider>
+        <WellbeingProvider>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+          <Toaster position="bottom-right" />
+        </WellbeingProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

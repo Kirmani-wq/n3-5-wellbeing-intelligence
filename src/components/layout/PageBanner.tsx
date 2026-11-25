@@ -29,7 +29,7 @@ export function PageBanner({
   onTabChange,
   rightAction,
 }: PageBannerProps) {
-  const { preferences } = useWellbeing();
+  const { preferences, mode } = useWellbeing();
   const initial = getProfileInitial(preferences.displayName);
 
   return (
@@ -59,10 +59,20 @@ export function PageBanner({
 
           <div className="flex items-center gap-2.5">
             {rightAction}
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/90 bg-card/90 px-3.5 py-1.5 text-xs font-medium text-foreground/85 shadow-2xs backdrop-blur-xs">
-              <span className="h-2 w-2 rounded-full bg-primary" />
-              Demo Prototype
-            </span>
+            {mode === "cloud" ? (
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-3.5 py-1.5 text-xs font-medium text-foreground/85 shadow-2xs backdrop-blur-xs">
+                <span className="h-2 w-2 rounded-full bg-primary" />
+                Private Account
+              </span>
+            ) : (
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 rounded-full border border-border/90 bg-card/90 px-3.5 py-1.5 text-xs font-medium text-foreground/85 shadow-2xs backdrop-blur-xs transition-colors hover:border-primary/40"
+              >
+                <span className="h-2 w-2 rounded-full bg-primary" />
+                Demo Prototype · Sign in
+              </Link>
+            )}
             <Link
               to="/settings"
               aria-label="Profile and settings"
