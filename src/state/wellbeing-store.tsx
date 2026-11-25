@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   INITIAL_ADHD_PLAN,
   INITIAL_CHECK_INS,
@@ -12,6 +12,7 @@ import {
   generateLocalCompanionReply,
 } from "@/data/demo-data";
 import { extractFirstName } from "@/lib/greeting";
+import { WellbeingContext, type WellbeingContextValue } from "@/state/wellbeing-context";
 import type {
   AdhdTaskPlan,
   CompanionThread,
@@ -55,44 +56,6 @@ const DEFAULT_STATE: PersistedState = {
   reflections: INITIAL_REFLECTIONS,
   preferences: INITIAL_PREFERENCES,
 };
-
-interface WellbeingContextValue extends PersistedState {
-  activeThreadId: string;
-  setActiveThreadId: (id: string) => void;
-  safetyOpen: boolean;
-  setSafetyOpen: (open: boolean) => void;
-  draftPrompt: string;
-  setDraftPrompt: (prompt: string) => void;
-  logCheckIn: (moodLabel: MoodLabel, moodLevel: number, energyLevel: number, note: string) => void;
-  addStatement: (dimensionId: DimensionId, text: string) => void;
-  updateStatement: (id: string, text: string) => void;
-  confirmHypothesis: (id: string) => void;
-  dismissStatement: (id: string) => void;
-  updateInsightStatus: (id: string, status: "active" | "confirmed" | "dismissed", reason?: string) => void;
-  updateInsightNote: (id: string, note: string) => void;
-  toggleHabit: (id: string) => void;
-  addHabit: (title: string, cue: string, period: RoutinePeriod, duration: string, lowCapacityFriendly: boolean) => void;
-  setPace: (pace: EnergyPace) => void;
-  toggleAdhdStep: (stepId: string) => void;
-  addAdhdStep: (text: string, minutes: number) => void;
-  setAdhdTask: (title: string, whyItFeelsHeavy: string, steps: { text: string; minutes: number }[]) => void;
-  sendCompanionMessage: (content: string, threadId?: string) => void;
-  createCompanionThread: (initialPrompt?: string) => string;
-  clearCompanionHistory: () => void;
-  saveMessageToWellbeing: (threadId: string, messageId: string, dimensionId: DimensionId) => void;
-  updateGoalStatus: (id: string, status: ProgressGoal["status"]) => void;
-  addInterventionReflection: (
-    practice: string,
-    context: string,
-    helpfulness: InterventionReflection["helpfulness"],
-    note: string,
-  ) => void;
-  updatePreferences: (patch: Partial<UserPreferences>) => void;
-  clearAiHypotheses: () => void;
-  resetDemoState: () => void;
-}
-
-const WellbeingContext = createContext<WellbeingContextValue | null>(null);
 
 export function WellbeingProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
