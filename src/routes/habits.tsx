@@ -185,7 +185,7 @@ function HabitsPage() {
                   onClick={() => setActiveTab("builder")}
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-background/70 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-tinted"
                 >
-                  View Full Routine Builder
+                  View Full Plan
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -246,31 +246,41 @@ function HabitsPage() {
                 </div>
               </section>
 
-              {/* Calm Non-Punitive Weekly Rhythm Visual */}
-              <section className="surface-card p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-editorial text-base font-semibold text-foreground">
-                      This week's rhythm
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Gentle consistency — no punishing streaks (demo)
-                    </p>
+              {/* Two-card compact rhythm row matching 04/06 reference bottom split */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                <section className="surface-card flex flex-col justify-between p-5 sm:col-span-5">
+                  <p className="text-xs font-semibold text-foreground">Gentle Rhythm</p>
+                  <div className="my-3 flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunrise-soft text-sunrise-foreground">
+                      <Leaf className="h-4 w-4" />
+                    </span>
+                    <p className="font-editorial text-2xl font-medium text-foreground">5 of 7</p>
                   </div>
-                  <Badge variant="confirmed">5 of 7 days</Badge>
-                </div>
-                <div className="mt-5 flex h-24 items-end justify-between gap-2.5 px-1">
-                  {WEEK_RHYTHM_BARS.map((bar) => (
-                    <div key={bar.day} className="flex flex-1 flex-col items-center gap-1.5">
-                      <div
-                        className="w-full max-w-[24px] rounded-t-lg bg-primary/75 transition-all"
-                        style={{ height: `${bar.height}px` }}
-                      />
-                      <span className="text-[10px] text-muted-foreground">{bar.day}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
+                  <p className="text-[11px] text-muted-foreground">
+                    Steady days this week — no streak pressure (demo)
+                  </p>
+                </section>
+
+                <section className="surface-card flex flex-col justify-between p-5 sm:col-span-7">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-foreground">This week</p>
+                    <Badge variant="demo">Demo</Badge>
+                  </div>
+                  <div className="mt-4 flex h-20 items-end justify-between gap-1.5">
+                    {WEEK_RHYTHM_BARS.map((bar) => (
+                      <div key={bar.day} className="flex flex-1 flex-col items-center gap-1">
+                        <div
+                          className="w-full max-w-[16px] rounded-t-md bg-primary/75 transition-all"
+                          style={{ height: `${Math.round(bar.height * 0.72)}px` }}
+                        />
+                        <span className="text-[9px] text-muted-foreground">
+                          {bar.day.slice(0, 1)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
             </div>
           </div>
 

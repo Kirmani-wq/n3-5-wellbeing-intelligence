@@ -42,7 +42,7 @@ export function MoodEnergyChart({
 
   const width = narrow ? 360 : 760;
   const height = narrow ? 195 : compact ? 210 : 250;
-  const padLeft = narrow ? 44 : 52;
+  const padLeft = narrow ? 56 : 56;
   const padRight = 16;
   const padTop = 18;
   const padBottom = 34;

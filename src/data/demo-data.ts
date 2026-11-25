@@ -487,6 +487,29 @@ export const INITIAL_COMPANION_THREADS: CompanionThread[] = [
       },
     ],
   },
+  {
+    id: "thread-3",
+    title: "Daily habit check-in",
+    dateLabel: "Nov 20",
+    topicTag: "Routines",
+    messages: [
+      {
+        id: "m-6",
+        role: "user",
+        content:
+          "Keeping screens closed for the first 20 minutes felt much easier once I left my phone in the hallway.",
+        timestamp: "8:15 AM",
+      },
+      {
+        id: "m-7",
+        role: "companion",
+        content:
+          "Changing the environment often takes far less effort than relying on willpower. Would you like to keep that hallway anchor in your My Wellbeing profile under Intervention Response?",
+        timestamp: "8:16 AM",
+        observationTag: "Intervention reflection · Demo",
+      },
+    ],
+  },
 ];
 
 export const INITIAL_GOALS: ProgressGoal[] = [

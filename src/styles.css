@@ -268,13 +268,15 @@
 
 @utility lotus-orb-ring {
   background: radial-gradient(
-    circle at 38% 32%,
+    circle at 42% 36%,
     var(--card) 0%,
-    color-mix(in oklab, var(--lavender-soft) 88%, var(--card)) 62%,
-    color-mix(in oklab, var(--lavender) 24%, var(--lavender-soft)) 100%
+    color-mix(in oklab, var(--lavender-soft) 68%, var(--card)) 56%,
+    color-mix(in oklab, var(--lavender) 38%, var(--lavender-soft)) 100%
   );
-  box-shadow: var(--shadow-lavender-orb);
-  border: 2px solid color-mix(in oklab, var(--card) 92%, var(--lavender-soft));
+  box-shadow:
+    0 0 0 6px color-mix(in oklab, var(--lavender-soft) 55%, transparent),
+    var(--shadow-lavender-orb);
+  border: 2.5px solid var(--card);
 }
 
 @keyframes gentle-breathe {

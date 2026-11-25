@@ -198,13 +198,26 @@ function HomeDashboard() {
               </div>
             </div>
           </section>
+
+          {/* Interactive Daily Mood & Energy Check-In */}
+          <MoodCheckInCard />
         </div>
 
         {/* Quiet Context Right Column (5/12) */}
         <div className="space-y-6 lg:col-span-5">
           {/* A Pattern to Explore Card */}
           {featuredInsight && (
-            <section className="surface-card p-6">
+            <section className="surface-card relative p-6">
+              <svg
+                viewBox="0 0 28 24"
+                fill="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute top-4 right-4 h-5 w-6 text-lavender/45"
+              >
+                <path d="M6 12L10 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M13 14L22 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M15 19L24 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-lavender-soft text-lavender">
@@ -214,7 +227,9 @@ function HomeDashboard() {
                     A pattern to explore
                   </h2>
                 </div>
-                <Badge variant="hypothesis">AI Hypothesis</Badge>
+                <Badge variant="hypothesis" className="mr-6">
+                  AI Hypothesis
+                </Badge>
               </div>
 
               <p className="mt-3.5 text-sm leading-relaxed text-foreground/90">
@@ -311,16 +326,13 @@ function HomeDashboard() {
             </div>
           </section>
 
-          {/* Compact Mood Check-In */}
-          <MoodCheckInCard />
-
-          {/* Quiet Single-Row Privacy Reminder matching reference */}
-          <section className="surface-sage-tint flex items-center justify-between gap-3 px-4 py-3.5">
+          {/* Quiet Single-Row Privacy Reminder directly under Today, gently — matches reference */}
+          <section className="surface-sage-tint flex items-center justify-between gap-3 px-4 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <ShieldCheck className="h-4 w-4" />
               </span>
-              <p className="text-xs leading-snug text-foreground/85">
+              <p className="text-xs leading-relaxed text-foreground/85">
                 Your reflections are private. You control what is remembered.
               </p>
             </div>

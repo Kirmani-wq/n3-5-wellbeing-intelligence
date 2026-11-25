@@ -27,7 +27,7 @@ import type {
   WellbeingStatement,
 } from "@/types/wellbeing";
 
-const STORAGE_KEY = "n35-prototype-demo-v2";
+const STORAGE_KEY = "n35-prototype-demo-v3";
 
 interface PersistedState {
   statements: WellbeingStatement[];

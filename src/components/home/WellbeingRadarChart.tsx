@@ -14,6 +14,17 @@ const SHORT_AXIS_LABELS: Record<DimensionId, [string, string?]> = {
   "goals-preferences": ["Goals &", "preferences"],
 };
 
+const AXIS_DOT_TONE: Record<DimensionId, string> = {
+  experiences: "var(--sky)",
+  "functional-impact": "var(--lavender)",
+  "context-triggers": "var(--lavender)",
+  "behavioural-patterns": "var(--lavender)",
+  "emotional-patterns": "var(--lavender)",
+  "personal-strengths": "var(--primary)",
+  "intervention-response": "var(--lavender)",
+  "goals-preferences": "var(--sky)",
+};
+
 export function WellbeingRadarChart({ compact = false }: { compact?: boolean }) {
   const { statements } = useWellbeing();
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
@@ -124,6 +135,13 @@ export function WellbeingRadarChart({ compact = false }: { compact?: boolean }) 
                 fill={isSelected ? "var(--primary)" : "var(--card)"}
                 stroke="var(--primary)"
                 strokeWidth="2"
+              />
+              <circle
+                cx={anchor === "start" ? labelP.x - 8 : anchor === "end" ? labelP.x + 8 : labelP.x - 38}
+                cy={labelP.y - 3}
+                r="3.2"
+                fill={AXIS_DOT_TONE[s.dim.id]}
+                fillOpacity={isSelected ? "0.95" : "0.62"}
               />
               <text
                 x={labelP.x}

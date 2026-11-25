@@ -72,8 +72,8 @@ export function PatternMindMap() {
           <defs>
             <radialGradient id="n35CenterOrb" cx="45%" cy="38%" r="62%">
               <stop offset="0%" stopColor="var(--card)" />
-              <stop offset="68%" stopColor="var(--lavender-soft)" />
-              <stop offset="100%" stopColor="var(--lavender)" stopOpacity="0.28" />
+              <stop offset="58%" stopColor="var(--lavender-soft)" />
+              <stop offset="100%" stopColor="var(--lavender)" stopOpacity="0.42" />
             </radialGradient>
           </defs>
 
@@ -127,6 +127,13 @@ export function PatternMindMap() {
           })}
 
           {/* Central glowing lavender node */}
+          <circle
+            cx="250"
+            cy="130"
+            r="63"
+            fill="var(--lavender-soft)"
+            fillOpacity="0.52"
+          />
           <circle
             cx="250"
             cy="130"

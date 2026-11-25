@@ -232,25 +232,31 @@ function ProgressPage() {
             </section>
 
             <section className="surface-card flex flex-col justify-between p-6 lg:col-span-4">
-              <div>
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="font-editorial text-lg font-semibold text-foreground">
                   What's Helping Most
                 </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Qualitative helpfulness logged in your demo reflections (no clinical score)
-                </p>
+                <Badge variant="demo">Demo</Badge>
               </div>
-              <div className="my-5 flex h-20 items-end justify-between gap-2 px-1">
-                {HELPFUL_BARS.map((h, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 rounded-t-md bg-primary/75"
-                    style={{ height: `${h}px` }}
-                  />
-                ))}
+              <div className="my-5 flex items-end justify-between gap-4">
+                <div className="flex h-16 flex-1 items-end gap-1.5">
+                  {HELPFUL_BARS.map((h, i) => (
+                    <div
+                      key={i}
+                      className="flex-1 rounded-t-md bg-primary/75"
+                      style={{ height: `${h}px` }}
+                    />
+                  ))}
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-editorial text-base font-semibold text-primary">
+                    Steady lift
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Walks &amp; 3-min starts</p>
+                </div>
               </div>
               <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
-                <span className="font-medium text-primary">Walks &amp; 3-min starts</span>
+                <span className="text-muted-foreground">Qualitative demo notes · no score</span>
                 <button
                   type="button"
                   onClick={() => setActiveTab("interventions")}
