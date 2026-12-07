@@ -30,3 +30,43 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.env
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+secrets/
+credentials.json
+service-account*.json
+
+# Supabase local configuration
+supabase/.temp/
+supabase/.branches/
+
+# Dependencies and build files
+node_modules/
+dist/
+.output/
+.vite/
+.tanstack/
+.wrangler/
+
+# Logs and local data
+*.log
+*.bak
+*.backup
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+
+# Local development
+.DS_Store
+.vscode/
+.idea/
