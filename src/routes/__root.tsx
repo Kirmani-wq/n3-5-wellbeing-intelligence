@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/state/auth-store";
 import { WellbeingProvider } from "@/state/wellbeing-store";
 import { AppShell } from "@/components/layout/AppShell";
+import { AppearanceProvider } from "@/components/layout/AppearanceProvider";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -140,14 +141,16 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <WellbeingProvider>
-          <AppShell>
-            <Outlet />
-          </AppShell>
-          <Toaster position="bottom-right" />
-        </WellbeingProvider>
-      </AuthProvider>
+      <AppearanceProvider>
+        <AuthProvider>
+          <WellbeingProvider>
+            <AppShell>
+              <Outlet />
+            </AppShell>
+            <Toaster position="bottom-right" />
+          </WellbeingProvider>
+        </AuthProvider>
+      </AppearanceProvider>
     </QueryClientProvider>
   );
 }

@@ -21,6 +21,7 @@ import { PageBanner } from "@/components/layout/PageBanner";
 import { LotusOrb } from "@/components/layout/N35Mark";
 import { WellbeingRadarChart } from "@/components/home/WellbeingRadarChart";
 import { MoodCheckInCard } from "@/components/home/MoodCheckInCard";
+import { MeaningfulActionCard } from "@/components/home/MeaningfulActionCard";
 import { VoicePreviewDialog } from "@/components/companion/VoicePreviewDialog";
 
 export const Route = createFileRoute("/")({
@@ -165,6 +166,8 @@ function HomeDashboard() {
               ))}
             </div>
           </section>
+
+          <MeaningfulActionCard />
 
           {/* Your Wellbeing, Over Time — 8-Dimension Radar Card */}
           <section className="surface-card p-6 sm:p-7">
