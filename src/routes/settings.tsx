@@ -36,6 +36,7 @@ import {
 import type { UserPreferences } from "@/types/wellbeing";
 import { CloudConsentControls } from "@/components/settings/CloudConsentControls";
 import { CloudTimezoneControl } from "@/components/settings/CloudTimezoneControl";
+import { AppearanceSetting } from "@/components/layout/AppearanceProvider";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -433,6 +434,7 @@ function SettingsPage() {
             </h2>
 
             <div className="mt-5 space-y-5">
+              <AppearanceSetting />
               {mode === "cloud" && user && (
                 <CloudTimezoneControl userId={user.id} timezone={preferences.timezone ?? "UTC"} />
               )}
